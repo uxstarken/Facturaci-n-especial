@@ -1697,7 +1697,7 @@ export function JefeDashboard() {
                       <th className="py-2.5 px-2 text-right">Monto</th>
                       <th className="py-2.5 px-1 text-center">Versión</th>
                       <th className="py-2.5 px-1 text-center">Estado comercial</th>
-                      <th className="py-2.5 px-3 text-center">Acciones</th>
+                      <th className="py-2.5 px-3 text-right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
@@ -1741,8 +1741,8 @@ export function JefeDashboard() {
                                 {p.estado}
                               </span>
                             </td>
-                            <td className={cn("py-2.5 px-3 text-center", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
-                              <div className="inline-flex items-center justify-center gap-1">
+                            <td className={cn("py-2.5 px-3 text-right", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
+                              <div className="flex items-center justify-end gap-1">
                                 {/* 1. Icono Derivadas / Comparar Versiones (Diff) */}
                                 <button
                                   type="button"
@@ -1874,7 +1874,7 @@ export function JefeDashboard() {
                       <th className="py-3 px-1 text-center">Versión</th>
                       <th className="py-3 px-1 text-center">Supervisión V°B°</th>
                       <th className="py-3 px-1 text-center">Estado comercial</th>
-                      <th className="py-3 px-3 text-center">Acciones</th>
+                      <th className="py-3 px-3 text-right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
@@ -1950,8 +1950,8 @@ export function JefeDashboard() {
                                   {p.estado}
                                 </span>
                               </td>
-                              <td className={cn("py-3 px-3 text-center", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
-                                <div className="inline-flex items-center justify-center gap-1">
+                              <td className={cn("py-3 px-3 text-right", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
+                                <div className="flex items-center justify-end gap-1">
                                   {/* 1. Icono Derivadas / Comparar Versiones (Diff) */}
                                   <button
                                     type="button"
