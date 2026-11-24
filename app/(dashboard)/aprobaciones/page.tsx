@@ -480,15 +480,23 @@ export default function AprobacionesPage() {
                         id={`aprobaciones-row-${proforma.id}`}
                         onClick={activeTab === 'devueltas' ? () => toggleRowExpanded(proforma.id) : undefined}
                         className={cn(
-                          'hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors',
+                          'transition-colors',
                           activeTab === 'devueltas' && 'cursor-pointer',
-                          isPendingVb && 'bg-amber-50/25 dark:bg-amber-950/10',
-                          isExpanded && 'bg-purple-50/30 dark:bg-purple-950/25'
+                          isExpanded
+                            ? 'bg-purple-100/75 dark:bg-purple-950/60'
+                            : isPendingVb
+                              ? 'bg-amber-50/25 dark:bg-amber-950/10 hover:bg-purple-50/40 dark:hover:bg-purple-950/20'
+                              : 'hover:bg-purple-50/40 dark:hover:bg-purple-950/20'
                         )}
                         title={activeTab === 'devueltas' ? 'Haz clic en la fila para ver detalles, observaciones y motivo de rechazo' : undefined}
                       >
                         {/* Proforma ID */}
-                        <td className="py-3.5 px-4 align-middle">
+                        <td
+                          className={cn(
+                            'py-3.5 px-4 align-middle',
+                            isExpanded && 'border-l-4 border-l-purple-600 border-t-2 border-t-purple-400 dark:border-t-purple-500'
+                          )}
+                        >
                           <div className="space-y-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-mono font-bold text-xs text-purple-700 dark:text-purple-300">
@@ -525,7 +533,12 @@ export default function AprobacionesPage() {
                         </td>
 
                         {/* Nombre o razón social */}
-                        <td className="py-3.5 px-3 align-middle">
+                        <td
+                          className={cn(
+                            'py-3.5 px-3 align-middle',
+                            isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500'
+                          )}
+                        >
                           <div className="font-bold text-gray-900 dark:text-white leading-tight truncate" title={proforma.cliente}>
                             {proforma.cliente}
                           </div>
@@ -535,7 +548,12 @@ export default function AprobacionesPage() {
                         </td>
 
                         {/* Fecha y hora última versión */}
-                        <td className="py-3.5 px-3 align-middle">
+                        <td
+                          className={cn(
+                            'py-3.5 px-3 align-middle',
+                            isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500'
+                          )}
+                        >
                           <div className="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 font-mono text-[11px]">
                             <Clock className="w-3.5 h-3.5 text-purple-600 shrink-0" />
                             <span>{lastVersion?.fechaCreacion || proforma.fecha}</span>
@@ -544,7 +562,12 @@ export default function AprobacionesPage() {
 
                         {/* Fecha y hora de aprobación / rechazo (exceptuando pendientes) */}
                         {activeTab !== 'pendientes' && (
-                          <td className="py-3.5 px-3 align-middle">
+                          <td
+                            className={cn(
+                              'py-3.5 px-3 align-middle',
+                              isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500'
+                            )}
+                          >
                             <div
                               className={cn(
                                 'flex items-center gap-1.5 font-mono text-[11px]',
@@ -564,7 +587,12 @@ export default function AprobacionesPage() {
                         )}
 
                         {/* Ejecutivo responsable */}
-                        <td className="py-3.5 px-3 align-middle">
+                        <td
+                          className={cn(
+                            'py-3.5 px-3 align-middle',
+                            isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500'
+                          )}
+                        >
                           <div className="flex items-center gap-1.5 text-gray-900 dark:text-gray-100 font-medium truncate">
                             <div className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center justify-center text-[10px] font-bold shrink-0">
                               {(proforma.ejecutivoNombre || 'Ana Valenzuela').slice(0, 1)}
@@ -574,7 +602,13 @@ export default function AprobacionesPage() {
                         </td>
 
                         {/* Monto actual */}
-                        <td className="py-3.5 px-3 align-middle text-right">
+                        <td
+                          className={cn(
+                            'py-3.5 px-3 align-middle text-right',
+                            isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500',
+                            isExpanded && activeTab === 'devueltas' && 'border-r-2 border-r-purple-300 dark:border-r-purple-700/50'
+                          )}
+                        >
                           <div className="font-black text-xs text-gray-900 dark:text-white">
                             {proforma.montoFormatted}
                           </div>
@@ -587,7 +621,12 @@ export default function AprobacionesPage() {
 
                         {/* Acciones (solo iconos según especificación; oculto en pestaña rechazadas y derivadas) */}
                         {activeTab !== 'devueltas' && (
-                          <td className="py-3.5 px-3 align-middle text-center">
+                          <td
+                            className={cn(
+                              'py-3.5 px-3 align-middle text-center',
+                              isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500 border-r-2 border-r-purple-300 dark:border-r-purple-700/50'
+                            )}
+                          >
                             <div className="inline-flex items-center justify-center gap-1">
                               {/* 1. Icono Derivadas / Comparar Versiones (Diff) */}
                               <button
@@ -663,9 +702,9 @@ export default function AprobacionesPage() {
 
                       {/* Fila expandible con el resto de la información */}
                       {isExpanded && (
-                        <tr id={`aprobaciones-expanded-row-${proforma.id}`} className="bg-purple-50/30 dark:bg-slate-800/40 border-b border-purple-100 dark:border-white/5">
-                          <td colSpan={totalColumns} className="py-3.5 px-6">
-                            <div className="space-y-3 animate-in fade-in slide-in-from-top-1 duration-150">
+                        <tr id={`aprobaciones-expanded-row-${proforma.id}`} className="bg-purple-50/90 dark:bg-purple-950/45 transition-colors">
+                          <td colSpan={totalColumns} className="py-4 px-4 sm:px-6 border-b-2 border-b-purple-400 dark:border-b-purple-500 border-l-4 border-l-purple-600 border-r-2 border-r-purple-300 dark:border-r-purple-700/50 shadow-inner">
+                            <div className="space-y-3.5 max-w-6xl animate-in fade-in slide-in-from-top-1 duration-150 p-4 bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200/90 dark:border-purple-800/60 shadow-xs">
                               {/* Alertas y Observaciones de Elaboración */}
                               {proforma.alertasElaboracion && proforma.alertasElaboracion.length > 0 && (
                                 <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-xl space-y-1">

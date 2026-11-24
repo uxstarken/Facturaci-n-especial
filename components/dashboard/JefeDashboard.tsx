@@ -500,11 +500,10 @@ function TablePagination({
             type="button"
             onClick={() => onPageChange(Math.max(1, safePage - 1))}
             disabled={safePage === 1}
-            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${
-              safePage === 1
+            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${safePage === 1
                 ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
                 : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
-            }`}
+              }`}
             title="Página anterior"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -520,11 +519,10 @@ function TablePagination({
                   key={page}
                   type="button"
                   onClick={() => onPageChange(page)}
-                  className={`w-7 h-7 text-xs rounded-lg font-bold flex items-center justify-center transition-all ${
-                    isActive
+                  className={`w-7 h-7 text-xs rounded-lg font-bold flex items-center justify-center transition-all ${isActive
                       ? 'bg-purple-600 text-white shadow-xs'
                       : 'border border-purple-200/80 dark:border-white/10 text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 cursor-pointer shadow-2xs'
-                  }`}
+                    }`}
                   title={`Ir a página ${page}`}
                 >
                   {page}
@@ -538,11 +536,10 @@ function TablePagination({
             type="button"
             onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
             disabled={safePage === totalPages}
-            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${
-              safePage === totalPages
+            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${safePage === totalPages
                 ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
                 : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
-            }`}
+              }`}
             title="Página siguiente"
           >
             <span>Siguiente</span>
@@ -760,9 +757,16 @@ export function JefeDashboard() {
     const isPendingVb = p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación';
 
     return (
-      <tr key={`${p.id}-expanded`} id={`expanded-row-${p.id}`} className="bg-purple-50/30 dark:bg-slate-800/40 border-b border-purple-100 dark:border-white/5">
-        <td colSpan={colSpan} className="py-4 px-6">
-          <div className="space-y-3.5 max-w-6xl animate-in fade-in slide-in-from-top-1 duration-150">
+      <tr
+        key={`${p.id}-expanded`}
+        id={`expanded-row-${p.id}`}
+        className="bg-purple-50/90 dark:bg-purple-950/45 transition-colors"
+      >
+        <td
+          colSpan={colSpan}
+          className="py-4 px-4 sm:px-6 border-b-2 border-b-purple-400 dark:border-b-purple-500 border-l-4 border-l-purple-600 border-r-2 border-r-purple-300 dark:border-r-purple-700/50 shadow-inner"
+        >
+          <div className="space-y-3.5 max-w-6xl animate-in fade-in slide-in-from-top-1 duration-150 p-4 bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200/90 dark:border-purple-800/60 shadow-xs">
             {/* Barra Superior del Desplegable (Acciones / Detalle) */}
             <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white/90 dark:bg-slate-900/90 rounded-xl border border-purple-100 dark:border-white/10 shadow-2xs">
               <div className="flex items-center gap-2">
@@ -1738,24 +1742,32 @@ export function JefeDashboard() {
                       const isPendingVb = p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación';
                       return (
                         <React.Fragment key={p.id}>
-                          <tr id={`row-${p.id}`} className={cn("hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors", isExpanded && "bg-purple-50/30 dark:bg-purple-950/25")}>
-                            <td className="py-2.5 px-3 font-mono font-bold text-purple-700 dark:text-purple-300">
+                          <tr
+                            id={`row-${p.id}`}
+                            className={cn(
+                              "transition-colors",
+                              isExpanded
+                                ? "bg-purple-100/75 dark:bg-purple-950/60"
+                                : "hover:bg-purple-50/40 dark:hover:bg-purple-950/20"
+                            )}
+                          >
+                            <td className={cn("py-2.5 px-3 font-mono font-bold text-purple-700 dark:text-purple-300", isExpanded && "border-l-4 border-l-purple-600 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               {p.id}
                             </td>
-                            <td className="py-2.5 px-2">
+                            <td className={cn("py-2.5 px-2", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               <div className="font-bold text-gray-900 dark:text-white leading-tight">{p.cliente}</div>
                               <span className="text-[10px] text-gray-500 font-mono block">RUT: {p.rut}</span>
                             </td>
-                            <td className="py-2.5 px-2 font-medium">
+                            <td className={cn("py-2.5 px-2 font-medium", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               {p.ejecutivoNombre || 'Ana Valenzuela'}
                             </td>
-                            <td className="py-2.5 px-2 text-right font-mono font-bold text-gray-900 dark:text-white">
+                            <td className={cn("py-2.5 px-2 text-right font-mono font-bold text-gray-900 dark:text-white", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               {p.montoFormatted}
                             </td>
-                            <td className="py-2.5 px-1 text-center font-mono font-bold text-purple-700 dark:text-purple-300">
+                            <td className={cn("py-2.5 px-1 text-center font-mono font-bold text-purple-700 dark:text-purple-300", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               {p.versionActual || 'v1'}
                             </td>
-                            <td className="py-2.5 px-1 text-center">
+                            <td className={cn("py-2.5 px-1 text-center", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estado.includes('Aprobada') || p.estado === 'Facturado'
                                 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
                                 : p.estado === 'Pendiente de validación'
@@ -1765,12 +1777,12 @@ export function JefeDashboard() {
                                 {p.estado}
                               </span>
                             </td>
-                            <td className="py-2.5 px-2 text-[11px] text-gray-600 dark:text-gray-400 max-w-[220px]">
+                            <td className={cn("py-2.5 px-2 text-[11px] text-gray-600 dark:text-gray-400 max-w-[220px]", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               <span className="truncate block">
                                 {p.motivoRechazoPrincipal || p.alertasElaboracion?.[0] || 'En proceso normal de supervisión.'}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 text-right">
+                            <td className={cn("py-2.5 px-3 text-right", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                               <div className="flex items-center justify-end">
                                 <button
                                   type="button"
@@ -1902,24 +1914,32 @@ export function JefeDashboard() {
                         const isPendingVb = p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación';
                         return (
                           <React.Fragment key={p.id}>
-                            <tr id={`row-${p.id}`} className={cn("hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors", isExpanded && "bg-purple-50/30 dark:bg-purple-950/25")}>
-                              <td className="py-3 px-3 font-mono font-bold text-purple-700 dark:text-purple-300">
+                            <tr
+                              id={`row-${p.id}`}
+                              className={cn(
+                                "transition-colors",
+                                isExpanded
+                                  ? "bg-purple-100/75 dark:bg-purple-950/60"
+                                  : "hover:bg-purple-50/40 dark:hover:bg-purple-950/20"
+                              )}
+                            >
+                              <td className={cn("py-3 px-3 font-mono font-bold text-purple-700 dark:text-purple-300", isExpanded && "border-l-4 border-l-purple-600 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 {p.id}
                               </td>
-                              <td className="py-3 px-2">
+                              <td className={cn("py-3 px-2", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 <div className="font-bold text-gray-900 dark:text-white leading-tight">{p.cliente}</div>
                                 <span className="text-[10px] text-gray-500 font-mono block">RUT: {p.rut}</span>
                               </td>
-                              <td className="py-3 px-2 font-medium">
+                              <td className={cn("py-3 px-2 font-medium", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 {p.ejecutivoNombre || 'Ana Valenzuela'}
                               </td>
-                              <td className="py-3 px-2 text-right font-mono font-bold text-gray-900 dark:text-white">
+                              <td className={cn("py-3 px-2 text-right font-mono font-bold text-gray-900 dark:text-white", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 {p.montoFormatted}
                               </td>
-                              <td className="py-3 px-1 text-center font-mono font-bold text-purple-700 dark:text-purple-300">
+                              <td className={cn("py-3 px-1 text-center font-mono font-bold text-purple-700 dark:text-purple-300", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 {p.versionActual || 'v1'}
                               </td>
-                              <td className="py-3 px-1 text-center">
+                              <td className={cn("py-3 px-1 text-center", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 <span
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación'
                                     ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 animate-pulse'
@@ -1931,7 +1951,7 @@ export function JefeDashboard() {
                                   {p.estadoSupervision || 'No requiere'}
                                 </span>
                               </td>
-                              <td className="py-3 px-1 text-center">
+                              <td className={cn("py-3 px-1 text-center", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estado.includes('Aprobada') || p.estado === 'Facturado'
                                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
                                   : p.estado === 'Pendiente de validación'
@@ -1941,12 +1961,12 @@ export function JefeDashboard() {
                                   {p.estado}
                                 </span>
                               </td>
-                              <td className="py-3 px-2 text-[11px] text-gray-600 dark:text-gray-400 max-w-[200px]">
+                              <td className={cn("py-3 px-2 text-[11px] text-gray-600 dark:text-gray-400 max-w-[200px]", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 <span className="truncate block">
                                   {p.motivoRechazoPrincipal || p.alertasElaboracion?.[0] || 'En proceso normal de supervisión.'}
                                 </span>
                               </td>
-                              <td className="py-3 px-3 text-right">
+                              <td className={cn("py-3 px-3 text-right", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
                                 <div className="flex items-center justify-end">
                                   <button
                                     type="button"

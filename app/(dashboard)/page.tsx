@@ -32,7 +32,7 @@ import { useTheme } from '@/context/theme-context';
 import { useToast } from '@/context/toast-context';
 import { MOCK_PROFORMAS } from '@/lib/mock-data';
 import { Proforma, VersionProforma } from '@/lib/types';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, cn } from '@/lib/utils';
 import { RespuestaClienteModal } from '@/components/proformas/RespuestaClienteModal';
 import { RegistrarFacturaModal } from '@/components/proformas/RegistrarFacturaModal';
 import { JefeDashboard } from '@/components/dashboard/JefeDashboard';
@@ -816,16 +816,17 @@ function EjecutivoDashboardContent() {
                   <React.Fragment key={p.id}>
                     <tr
                       id={`ejecutivo-row-${p.id}`}
-                      className={`transition-all duration-300 ${
+                      className={cn(
+                        'transition-all duration-300',
                         isNewlyCreated
                           ? 'bg-emerald-100/90 dark:bg-emerald-500/20 border-l-4 border-l-emerald-600 font-semibold'
                           : isExpanded
-                          ? 'bg-purple-50/40 dark:bg-purple-950/20 border-l-4 border-l-purple-600'
+                          ? 'bg-purple-100/75 dark:bg-purple-950/60'
                           : 'hover:bg-purple-50/30 dark:hover:bg-white/5'
-                      }`}
+                      )}
                     >
                       {/* N° Proforma */}
-                      <td className="py-3.5 px-5 font-bold">
+                      <td className={cn('py-3.5 px-5 font-bold', isExpanded && 'border-l-4 border-l-purple-600 border-t-2 border-t-purple-400 dark:border-t-purple-500')}>
                         <div className="flex items-center gap-2">
                           {isNewlyCreated && <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />}
                           <span className="font-mono text-purple-900 dark:text-purple-300">{p.id}</span>
@@ -833,7 +834,7 @@ function EjecutivoDashboardContent() {
                       </td>
 
                       {/* Cliente & RUT (Incluye cuenta corriente en subtexto) */}
-                      <td className="py-3.5 px-5 font-medium text-gray-900 dark:text-gray-100">
+                      <td className={cn('py-3.5 px-5 font-medium text-gray-900 dark:text-gray-100', isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500')}>
                         <div>
                           <span className="font-bold">{p.cliente}</span>
                           <span className="text-micro font-mono text-gray-500 dark:text-gray-400 block">
@@ -843,19 +844,19 @@ function EjecutivoDashboardContent() {
                       </td>
 
                       {/* Monto */}
-                      <td className="py-3.5 px-5 font-mono font-bold text-gray-900 dark:text-gray-100">
+                      <td className={cn('py-3.5 px-5 font-mono font-bold text-gray-900 dark:text-gray-100', isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500')}>
                         {p.montoFormatted}
                       </td>
 
                       {/* Fecha */}
-                      <td className="py-3.5 px-5 text-gray-600 dark:text-gray-400 font-medium font-mono text-caption whitespace-nowrap">
+                      <td className={cn('py-3.5 px-5 text-gray-600 dark:text-gray-400 font-medium font-mono text-caption whitespace-nowrap', isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500')}>
                         {p.fecha}
                       </td>
 
                       {/* ══════════════════════════════════════════════════════════════════════
                           OPCIÓN 1: 1 COLUMNA COMPUESTA JERÁRQUICA (VERSIÓN + DOBLE ESTADO)
                          ══════════════════════════════════════════════════════════════════════ */}
-                      <td className="py-3.5 px-5">
+                      <td className={cn('py-3.5 px-5', isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500')}>
                         <div className="space-y-1.5">
                           {/* Fila 1: Pastilla de Versión + Estado de Supervisión / Facturación / Pricing */}
                           <div className="flex items-center gap-2 flex-wrap">
@@ -1026,7 +1027,7 @@ function EjecutivoDashboardContent() {
                       </td>
 
                       {/* ─── Columna: Gestionar (Pencil para editar + Layers para versiones) ─── */}
-                      <td className="py-3.5 px-5 text-right">
+                      <td className={cn('py-3.5 px-5 text-right', isExpanded && 'border-t-2 border-t-purple-400 dark:border-t-purple-500 border-r-2 border-r-purple-300 dark:border-r-purple-700/50')}>
                         <div className="flex items-center justify-end gap-1.5">
                           {/* Icono 1: Actualizar Proforma (Pencil) */}
                           {editarBloqueado && !esPricingResuelto ? (
@@ -1093,9 +1094,9 @@ function EjecutivoDashboardContent() {
 
                     {/* ─── Acordeón: Línea de tiempo horizontal ─── */}
                     {isExpanded && (
-                      <tr id={`ejecutivo-expanded-row-${p.id}`} className="bg-purple-50/30 dark:bg-slate-900/60 border-b-2 border-purple-200 dark:border-purple-900/50">
-                        <td colSpan={6} className="p-0">
-                          <div className="p-5 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
+                      <tr id={`ejecutivo-expanded-row-${p.id}`} className="bg-purple-50/90 dark:bg-purple-950/45 transition-colors">
+                        <td colSpan={6} className="p-3 sm:p-4 border-b-2 border-b-purple-400 dark:border-b-purple-500 border-l-4 border-l-purple-600 border-r-2 border-r-purple-300 dark:border-r-purple-700/50 shadow-inner">
+                          <div className="p-5 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200 bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200/90 dark:border-purple-800/60 shadow-xs">
                             {/* Cabecera del acordeón */}
                             <div className="flex items-center justify-between pb-3 border-b border-purple-100 dark:border-white/10">
                               <div className="flex items-center gap-2">
