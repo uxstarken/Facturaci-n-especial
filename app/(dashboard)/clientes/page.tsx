@@ -94,22 +94,33 @@ export default function ClientesPage() {
   const [reassignModalClient, setReassignModalClient] = useState<Client | null>(null);
   const [targetExecutiveId, setTargetExecutiveId] = useState<string>('');
   const [assignmentStartDate, setAssignmentStartDate] = useState<string>('');
-  const [hasDefinedPeriod, setHasDefinedPeriod] = useState<boolean>(false);
+  const [isIndefinitePeriod, setIsIndefinitePeriod] = useState<boolean>(true);
   const [assignmentEndDate, setAssignmentEndDate] = useState<string>('');
+
+  const todayStr = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }, []);
 
   const openReassignModal = (client: Client) => {
     setReassignModalClient(client);
     setTargetExecutiveId(client.ejecutivoId || '');
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     setAssignmentStartDate(today);
-    setHasDefinedPeriod(false);
+    setIsIndefinitePeriod(true);
     setAssignmentEndDate('');
   };
 
+  const isStartDateBeforeToday = useMemo(() => {
+    if (!assignmentStartDate) return false;
+    return assignmentStartDate < todayStr;
+  }, [assignmentStartDate, todayStr]);
+
   const isEndDateInvalid = useMemo(() => {
-    if (!hasDefinedPeriod || !assignmentEndDate || !assignmentStartDate) return false;
+    if (isIndefinitePeriod || !assignmentEndDate || !assignmentStartDate) return false;
     return assignmentEndDate <= assignmentStartDate;
-  }, [hasDefinedPeriod, assignmentEndDate, assignmentStartDate]);
+  }, [isIndefinitePeriod, assignmentEndDate, assignmentStartDate]);
 
   // Modal para Cambiar Cuenta Corriente Activa
   const [accountModalClient, setAccountModalClient] = useState<Client | null>(null);
@@ -178,8 +189,8 @@ export default function ClientesPage() {
   // Manejador de asignación / reasignación
   const handleConfirmAssignment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reassignModalClient || !targetExecutiveId || !assignmentStartDate) return;
-    if (hasDefinedPeriod && (!assignmentEndDate || isEndDateInvalid)) return;
+    if (!reassignModalClient || !targetExecutiveId || !assignmentStartDate || isStartDateBeforeToday) return;
+    if (!isIndefinitePeriod && (!assignmentEndDate || isEndDateInvalid)) return;
 
     const targetExe = executives.find((exe) => exe.id === targetExecutiveId);
     if (!targetExe) return;
@@ -188,7 +199,7 @@ export default function ClientesPage() {
     const clientName = reassignModalClient.razonSocial;
     const nowStr = new Date().toLocaleString('es-CL');
 
-    const detalleModificacion = hasDefinedPeriod && assignmentEndDate
+    const detalleModificacion = !isIndefinitePeriod && assignmentEndDate
       ? `Asignación a ${targetExe.nombre}. Período definido: del ${assignmentStartDate} al ${assignmentEndDate}`
       : `Asignación a ${targetExe.nombre}. Período: desde el ${assignmentStartDate} (Indefinido)`;
 
@@ -261,7 +272,7 @@ export default function ClientesPage() {
     setReassignModalClient(null);
     setTargetExecutiveId('');
     setAssignmentStartDate('');
-    setHasDefinedPeriod(false);
+    setIsIndefinitePeriod(true);
     setAssignmentEndDate('');
   };
 
@@ -664,7 +675,7 @@ export default function ClientesPage() {
       {/* ========================================================================= */}
       {reassignModalClient && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-white/10 p-5 max-w-lg w-full max-h-[95vh] overflow-y-auto shadow-2xl space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-white/10 p-5 max-w-xl w-full max-h-[95vh] overflow-y-auto shadow-2xl space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 pb-2.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
@@ -717,63 +728,79 @@ export default function ClientesPage() {
               </div>
 
               {/* Período de asignación */}
-              <div className="space-y-2.5 p-3 bg-gray-50/80 dark:bg-slate-800/40 rounded-xl border border-gray-200/80 dark:border-white/5">
+              <div className="space-y-3 p-3.5 bg-gray-50/80 dark:bg-slate-800/40 rounded-xl border border-gray-200/80 dark:border-white/5">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
                   <Calendar className="w-3.5 h-3.5 text-purple-600" />
                   <span>Período de asignación:</span>
                 </div>
 
-                {/* Fecha inicial */}
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
-                    Fecha inicial: *
-                  </label>
-                  <CustomDatePicker
-                    value={assignmentStartDate}
-                    onChange={(val) => setAssignmentStartDate(val)}
-                    required
-                  />
+                {/* Grid con dos inputs de fecha horizontales */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {/* Fecha inicial */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
+                      Fecha inicial: *
+                    </label>
+                    <CustomDatePicker
+                      value={assignmentStartDate}
+                      min={todayStr}
+                      onChange={(val) => {
+                        setAssignmentStartDate(val);
+                        if (assignmentEndDate && val && assignmentEndDate <= val) {
+                          setAssignmentEndDate('');
+                        }
+                      }}
+                      required
+                      className={isStartDateBeforeToday ? 'border-rose-500 ring-1 ring-rose-500 rounded-xl' : ''}
+                    />
+                    {isStartDateBeforeToday && (
+                      <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-0.5">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>No puede ser anterior a hoy.</span>
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Fecha final */}
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
+                      Fecha final:{!isIndefinitePeriod && ' *'}
+                    </label>
+                    <CustomDatePicker
+                      value={assignmentEndDate}
+                      min={assignmentStartDate || todayStr}
+                      onChange={(val) => setAssignmentEndDate(val)}
+                      disabled={isIndefinitePeriod}
+                      required={!isIndefinitePeriod}
+                      placeholder={isIndefinitePeriod ? 'Indefinido' : 'dd-mm-aaaa'}
+                      className={isEndDateInvalid ? 'border-rose-500 ring-1 ring-rose-500 rounded-xl' : ''}
+                    />
+                    {isEndDateInvalid && (
+                      <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-0.5">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>Debe ser posterior a la fecha inicial.</span>
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                {/* Checkbox Período Definido */}
+                {/* Checkbox Período Indefinido */}
                 <div className="pt-0.5">
                   <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
-                      checked={hasDefinedPeriod}
+                      checked={isIndefinitePeriod}
                       onChange={(e) => {
-                        setHasDefinedPeriod(e.target.checked);
-                        if (!e.target.checked) setAssignmentEndDate('');
+                        setIsIndefinitePeriod(e.target.checked);
+                        if (e.target.checked) setAssignmentEndDate('');
                       }}
                       className="w-4 h-4 text-purple-600 rounded border-gray-300 dark:border-slate-700 focus:ring-purple-500 cursor-pointer accent-purple-600"
                     />
                     <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
-                      Período definido
+                      Período indefinido
                     </span>
                   </label>
                 </div>
-
-                {/* Fecha final condicional */}
-                {hasDefinedPeriod && (
-                  <div className="space-y-1 pt-1 border-t border-gray-200/60 dark:border-white/5">
-                    <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
-                      Fecha final: *
-                    </label>
-                    <CustomDatePicker
-                      value={assignmentEndDate}
-                      min={assignmentStartDate || undefined}
-                      onChange={(val) => setAssignmentEndDate(val)}
-                      required={hasDefinedPeriod}
-                      className={isEndDateInvalid ? 'border-rose-500 ring-1 ring-rose-500' : ''}
-                    />
-                    {isEndDateInvalid && (
-                      <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-1">
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                        <span>La fecha final debe ser posterior a la fecha inicial.</span>
-                      </p>
-                    )}
-                  </div>
-                )}
               </div>
 
               {/* Botones de acción */}
@@ -790,7 +817,8 @@ export default function ClientesPage() {
                   disabled={
                     !targetExecutiveId ||
                     !assignmentStartDate ||
-                    (hasDefinedPeriod && (!assignmentEndDate || isEndDateInvalid))
+                    isStartDateBeforeToday ||
+                    (!isIndefinitePeriod && (!assignmentEndDate || isEndDateInvalid))
                   }
                   className="px-3.5 py-1.5 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
                 >
