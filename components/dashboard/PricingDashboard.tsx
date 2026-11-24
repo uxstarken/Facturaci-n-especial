@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Receipt,
   Clock,
+  ChevronLeft,
   ChevronRight,
   ChevronDown,
   ChevronUp,
@@ -100,6 +101,104 @@ function splitFechaHora(str?: string): { fecha: string; hora: string } {
     return { fecha: parts[0], hora: parts.slice(1).join(' ') };
   }
   return { fecha: str, hora: '' };
+}
+
+// Componente unificado de paginación con el mismo diseño que el rol de Jefe (10 elementos por página)
+interface TablePaginationProps {
+  currentPage: number;
+  totalItems: number;
+  itemsPerPage?: number;
+  onPageChange: (page: number) => void;
+  itemLabel?: string;
+  className?: string;
+}
+
+function TablePagination({
+  currentPage,
+  totalItems,
+  itemsPerPage = 10,
+  onPageChange,
+  itemLabel = 'registros',
+  className = '',
+}: TablePaginationProps) {
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIndex = (safePage - 1) * itemsPerPage;
+  const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+
+  return (
+    <div className={`pt-3 border-t border-purple-100 dark:border-white/10 flex flex-col items-center justify-between gap-2.5 text-xs text-gray-500 ${className}`}>
+      <div className="w-full text-center">
+        {totalItems > 0 ? (
+          <span>
+            Mostrando <span className="font-bold text-gray-900 dark:text-white">{startIndex + 1}</span> a{' '}
+            <span className="font-bold text-gray-900 dark:text-white">{endIndex}</span> de{' '}
+            <span className="font-bold text-purple-700 dark:text-purple-300">{totalItems}</span> {itemLabel}
+          </span>
+        ) : (
+          <span>0 {itemLabel} encontrados</span>
+        )}
+      </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-1.5 flex-wrap">
+          {/* Botón Anterior */}
+          <button
+            type="button"
+            onClick={() => onPageChange(Math.max(1, safePage - 1))}
+            disabled={safePage === 1}
+            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${
+              safePage === 1
+                ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
+                : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
+            }`}
+            title="Página anterior"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Anterior</span>
+          </button>
+
+          {/* Números de página */}
+          <div className="flex items-center gap-1">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+              const isActive = page === safePage;
+              return (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => onPageChange(page)}
+                  className={`w-7 h-7 text-xs rounded-lg font-bold flex items-center justify-center transition-all ${
+                    isActive
+                      ? 'bg-purple-600 text-white shadow-xs'
+                      : 'border border-purple-200/80 dark:border-white/10 text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 cursor-pointer shadow-2xs'
+                  }`}
+                  title={`Ir a página ${page}`}
+                >
+                  {page}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Botón Siguiente */}
+          <button
+            type="button"
+            onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+            disabled={safePage === totalPages}
+            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${
+              safePage === totalPages
+                ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
+                : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
+            }`}
+            title="Página siguiente"
+          >
+            <span>Siguiente</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function PricingDashboard() {
@@ -196,6 +295,7 @@ export function PricingDashboard() {
   const [excepcionObservaciones, setExcepcionObservaciones] = useState<string>('');
 
   const [selectedClientDetail, setSelectedClientDetail] = useState<Client | null>(MOCK_CLIENTS[0]);
+  const [currentClientsPage, setCurrentClientsPage] = useState<number>(1);
   const [showAllClients, setShowAllClients] = useState<boolean>(false);
   const [showAllModificaciones, setShowAllModificaciones] = useState<boolean>(false);
   const [isSyncingSalesforce, setIsSyncingSalesforce] = useState<boolean>(false);
@@ -259,6 +359,7 @@ export function PricingDashboard() {
     setRechazosStatusTab('todos');
     setExcepcionesSearchTerm('');
     setClientProformasSearchTerm('');
+    setCurrentClientsPage(1);
     setShowAllClients(false);
     setShowAllModificaciones(false);
     setSfSearchTerm('');
@@ -599,6 +700,31 @@ export function PricingDashboard() {
       return matchAnyData(c, clientSearchTerm);
     });
   }, [filters, clientSearchTerm]);
+
+  // Reiniciar página a 1 cuando cambie el término de búsqueda o filtros de cliente
+  useEffect(() => {
+    setCurrentClientsPage(1);
+  }, [clientSearchTerm, filters.kam, filters.cliente, filters.rut]);
+
+  // Si cambia el cliente seleccionado desde otra vista, mover la paginación a la página correspondiente
+  useEffect(() => {
+    if (selectedClientDetail) {
+      const idx = clientesFiltrados.findIndex((c) => c.id === selectedClientDetail.id);
+      if (idx !== -1) {
+        const targetPage = Math.floor(idx / 10) + 1;
+        setCurrentClientsPage(targetPage);
+      }
+    }
+  }, [selectedClientDetail?.id]);
+
+  // Clientes paginados a 10 por página para la columna de Cartera de clientes
+  const paginatedClients = useMemo(() => {
+    const clientsPerPage = 10;
+    const totalPages = Math.max(1, Math.ceil(clientesFiltrados.length / clientsPerPage));
+    const safePage = Math.min(Math.max(1, currentClientsPage), totalPages);
+    const start = (safePage - 1) * clientsPerPage;
+    return clientesFiltrados.slice(start, start + clientsPerPage);
+  }, [clientesFiltrados, currentClientsPage]);
 
   // Proformas asociadas al cliente seleccionado en Clientes & Tarifas
   const proformasDelCliente = useMemo(() => {
@@ -3496,7 +3622,7 @@ export function PricingDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div className="bg-white dark:bg-slate-900 border border-purple-100 dark:border-white/10 rounded-2xl p-4 shadow-xs space-y-3 h-fit">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-2">
+                <h2 className="text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-purple-600" />
                   Cartera de clientes
                 </h2>
@@ -3527,7 +3653,7 @@ export function PricingDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                {(showAllClients ? clientesFiltrados : clientesFiltrados.slice(0, 10)).map((cli) => {
+                {paginatedClients.map((cli) => {
                   const isSelected = selectedClientDetail?.id === cli.id;
                   return (
                     <button
@@ -3556,20 +3682,22 @@ export function PricingDashboard() {
                     </button>
                   );
                 })}
+
+                {paginatedClients.length === 0 && (
+                  <div className="py-8 text-center text-xs text-gray-400 dark:text-gray-500">
+                    No se encontraron clientes que coincidan con la búsqueda.
+                  </div>
+                )}
               </div>
 
-              {clientesFiltrados.length > 10 && (
-                <div className="pt-2 border-t border-purple-100/70 dark:border-white/10 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllClients(!showAllClients)}
-                    className="text-xs font-bold text-purple-700 hover:text-purple-900 dark:text-purple-300 dark:hover:text-purple-200 hover:underline cursor-pointer inline-flex items-center gap-1 transition-colors"
-                  >
-                    <span>{showAllClients ? 'Ver menos' : 'Ver más'}</span>
-                    {showAllClients ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              )}
+              {/* Menú de paginación con el mismo diseño del rol de Jefe */}
+              <TablePagination
+                currentPage={currentClientsPage}
+                totalItems={clientesFiltrados.length}
+                itemsPerPage={10}
+                onPageChange={(page) => setCurrentClientsPage(page)}
+                itemLabel="clientes"
+              />
             </div>
 
             <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-purple-100 dark:border-white/10 rounded-2xl p-6 shadow-xs space-y-6">
