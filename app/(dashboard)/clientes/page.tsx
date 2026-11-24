@@ -94,7 +94,7 @@ export default function ClientesPage() {
   const [reassignModalClient, setReassignModalClient] = useState<Client | null>(null);
   const [targetExecutiveId, setTargetExecutiveId] = useState<string>('');
   const [assignmentStartDate, setAssignmentStartDate] = useState<string>('');
-  const [isIndefinitePeriod, setIsIndefinitePeriod] = useState<boolean>(true);
+  const [isIndefinitePeriod, setIsIndefinitePeriod] = useState<boolean>(false);
   const [assignmentEndDate, setAssignmentEndDate] = useState<string>('');
 
   const todayStr = useMemo(() => {
@@ -105,10 +105,8 @@ export default function ClientesPage() {
   const openReassignModal = (client: Client) => {
     setReassignModalClient(client);
     setTargetExecutiveId(client.ejecutivoId || '');
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    setAssignmentStartDate(today);
-    setIsIndefinitePeriod(true);
+    setAssignmentStartDate('');
+    setIsIndefinitePeriod(false);
     setAssignmentEndDate('');
   };
 
@@ -272,7 +270,7 @@ export default function ClientesPage() {
     setReassignModalClient(null);
     setTargetExecutiveId('');
     setAssignmentStartDate('');
-    setIsIndefinitePeriod(true);
+    setIsIndefinitePeriod(false);
     setAssignmentEndDate('');
   };
 
@@ -770,9 +768,15 @@ export default function ClientesPage() {
                       value={assignmentEndDate}
                       min={assignmentStartDate || todayStr}
                       onChange={(val) => setAssignmentEndDate(val)}
-                      disabled={isIndefinitePeriod}
+                      disabled={isIndefinitePeriod || !assignmentStartDate}
                       required={!isIndefinitePeriod}
-                      placeholder={isIndefinitePeriod ? 'Indefinido' : 'dd-mm-aaaa'}
+                      placeholder={
+                        isIndefinitePeriod
+                          ? 'Indefinido'
+                          : !assignmentStartDate
+                          ? 'Ingresa fecha inicial primero'
+                          : 'dd-mm-aaaa'
+                      }
                       className={isEndDateInvalid ? 'border-rose-500 ring-1 ring-rose-500 rounded-xl' : ''}
                     />
                     {isEndDateInvalid && (
