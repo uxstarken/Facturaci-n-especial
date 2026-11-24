@@ -792,10 +792,6 @@ export function JefeDashboard() {
                   </span>
                 )}
               </div>
-
-              <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                <span>Acciones de gestión disponibles en la fila de la proforma</span>
-              </div>
             </div>
 
             {/* Alertas y Observaciones de Elaboración */}
