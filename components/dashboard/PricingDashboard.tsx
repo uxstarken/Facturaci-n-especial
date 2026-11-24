@@ -69,7 +69,7 @@ import {
   DashboardFiltersState,
   GlobalPricingFiltersState,
 } from '@/lib/types';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, cn } from '@/lib/utils';
 
 type KpiFilterType = 'todos' | 'aprobadas' | 'revision' | 'rechazadas' | 'facturadas';
 
@@ -1587,7 +1587,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.periodo}
                         onChange={(e) => setFilters((prev) => ({ ...prev, periodo: e.target.value as any }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer',
+                          filters.periodo === 'mes'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="hoy" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Hoy</option>
                         <option value="semana" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Esta semana</option>
@@ -1607,7 +1612,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.cliente}
                         onChange={(e) => setFilters((prev) => ({ ...prev, cliente: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.cliente === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los clientes</option>
                         {filterOptions.clientes.map((cli) => (
@@ -1653,7 +1663,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.cuentaCorriente}
                         onChange={(e) => setFilters((prev) => ({ ...prev, cuentaCorriente: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.cuentaCorriente === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todas las cuentas</option>
                         {filterOptions.cuentas.map((cta) => (
@@ -1673,7 +1688,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.kam}
                         onChange={(e) => setFilters((prev) => ({ ...prev, kam: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.kam === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los KAMs</option>
                         {filterOptions.kams.map((k) => (
@@ -1693,7 +1713,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.ejecutivo}
                         onChange={(e) => setFilters((prev) => ({ ...prev, ejecutivo: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.ejecutivo === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los ejecutivos</option>
                         {filterOptions.ejecutivos.map((ej) => (
@@ -1713,7 +1738,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.servicio}
                         onChange={(e) => setFilters((prev) => ({ ...prev, servicio: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.servicio === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los servicios</option>
                         {filterOptions.servicios.map((srv) => (
@@ -1733,7 +1763,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.tipoCliente}
                         onChange={(e) => setFilters((prev) => ({ ...prev, tipoCliente: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.tipoCliente === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los tipos</option>
                         {filterOptions.tiposCliente.map((tc) => (
@@ -1753,7 +1788,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.origen}
                         onChange={(e) => setFilters((prev) => ({ ...prev, origen: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.origen === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los orígenes</option>
                         {filterOptions.origenes.map((orig) => (
@@ -1773,7 +1813,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.destino}
                         onChange={(e) => setFilters((prev) => ({ ...prev, destino: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.destino === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los destinos</option>
                         {filterOptions.destinos.map((dest) => (
@@ -1793,7 +1838,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.tipoEntrega}
                         onChange={(e) => setFilters((prev) => ({ ...prev, tipoEntrega: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.tipoEntrega === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los tipos de entrega</option>
                         {filterOptions.tiposEntrega.map((te) => (
@@ -1813,7 +1863,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.motivoRechazo}
                         onChange={(e) => setFilters((prev) => ({ ...prev, motivoRechazo: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.motivoRechazo === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los motivos</option>
                         {filterOptions.motivosRechazo.map((mr) => (
@@ -1833,7 +1888,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.tipoExcepcion}
                         onChange={(e) => setFilters((prev) => ({ ...prev, tipoExcepcion: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.tipoExcepcion === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todas las excepciones</option>
                         {filterOptions.tiposExcepcion.map((te) => (
@@ -1853,7 +1913,12 @@ export function PricingDashboard() {
                       <select
                         value={filters.estadoProforma}
                         onChange={(e) => setFilters((prev) => ({ ...prev, estadoProforma: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-500 dark:text-gray-400 outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate"
+                        className={cn(
+                          'w-full px-2.5 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border rounded-xl outline-none focus:border-purple-500 shadow-2xs cursor-pointer truncate',
+                          filters.estadoProforma === 'todos'
+                            ? 'font-normal text-gray-400 dark:text-gray-500 border-purple-200/80 dark:border-white/10'
+                            : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
+                        )}
                       >
                         <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los estados</option>
                         {filterOptions.estadosProforma.map((ep) => (

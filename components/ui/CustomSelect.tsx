@@ -8,6 +8,7 @@ export interface CustomSelectOption {
   value: string;
   label: string;
   sublabel?: string;
+  isPlaceholder?: boolean;
 }
 
 interface CustomSelectProps {
@@ -23,6 +24,8 @@ interface CustomSelectProps {
   id?: string;
   name?: string;
   size?: 'sm' | 'md';
+  placeholderValues?: string[];
+  isPlaceholderValue?: (value: string) => boolean;
 }
 
 export function CustomSelect({
@@ -38,6 +41,8 @@ export function CustomSelect({
   id,
   name,
   size = 'sm',
+  placeholderValues,
+  isPlaceholderValue,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -61,6 +66,42 @@ export function CustomSelect({
   );
 
   const selectedOption = normalizedOptions.find((opt) => opt.value === value);
+
+  // Determinar si el valor seleccionado corresponde a un texto indicativo / placeholder (no seleccionado activamente)
+  const isIndicativeValue = (() => {
+    if (!value || value === '' || !selectedOption) return true;
+    if (selectedOption.isPlaceholder) return true;
+    if (placeholderValues && placeholderValues.includes(value)) return true;
+    if (isPlaceholderValue && isPlaceholderValue(value)) return true;
+    const lowerVal = String(value).trim().toLowerCase();
+    const lowerLabel = String(selectedOption.label).trim().toLowerCase();
+    if (
+      lowerVal === 'todos' ||
+      lowerVal === 'todas' ||
+      lowerVal === 'all' ||
+      lowerVal === 'none' ||
+      lowerVal === 'mes'
+    ) {
+      return true;
+    }
+    if (
+      lowerLabel.startsWith('todos los') ||
+      lowerLabel.startsWith('todas las') ||
+      lowerLabel.startsWith('todos ') ||
+      lowerLabel.startsWith('todas ') ||
+      lowerLabel.startsWith('todo el') ||
+      lowerLabel.startsWith('--') ||
+      lowerLabel === 'este mes' ||
+      lowerLabel === 'todos los motivos' ||
+      lowerLabel === 'todas las versiones' ||
+      lowerLabel === 'todos los estados' ||
+      lowerLabel === 'todos los clientes' ||
+      lowerLabel === 'todos los ejecutivos'
+    ) {
+      return true;
+    }
+    return false;
+  })();
 
   // Calcular posición fixed para que flote por sobre cualquier modal o contenedor
   const updateCoords = () => {
@@ -146,20 +187,33 @@ export function CustomSelect({
             setIsOpen(!isOpen);
           }
         }}
-        className={`w-full ${paddingY} bg-white dark:bg-slate-800 border rounded-xl text-left outline-none transition-all flex items-center justify-between cursor-pointer font-medium shadow-2xs ${isOpen
+        className={`w-full ${paddingY} bg-white dark:bg-slate-800 border rounded-xl text-left outline-none transition-all flex items-center justify-between cursor-pointer shadow-2xs ${
+          isIndicativeValue ? 'font-normal' : 'font-medium'
+        } ${
+          isOpen
             ? 'border-purple-600 ring-2 ring-purple-600/15'
-            : 'border-gray-200 dark:border-white/10 hover:border-purple-400'
-          } ${disabled ? 'opacity-50 cursor-not-allowed bg-gray-100 dark:bg-slate-900' : ''} ${buttonClassName}`}
+            : isIndicativeValue
+            ? 'border-gray-200 dark:border-white/10 hover:border-purple-400'
+            : 'border-purple-300 dark:border-purple-700/60 bg-purple-50/20 dark:bg-purple-950/20 hover:border-purple-500'
+        } ${disabled ? 'opacity-50 cursor-not-allowed bg-gray-100 dark:bg-slate-900' : ''} ${buttonClassName}`}
       >
         <span
-          className={`truncate pr-2 ${selectedOption ? 'text-gray-900 dark:text-gray-100 font-semibold' : 'text-gray-400 dark:text-gray-500 font-normal'
-            }`}
+          className={`truncate pr-2 ${
+            isIndicativeValue
+              ? 'text-gray-400 dark:text-gray-500 font-normal'
+              : 'text-gray-900 dark:text-gray-100 font-semibold'
+          }`}
         >
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
-            }`}
+          className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          } ${
+            isIndicativeValue
+              ? 'text-gray-400 dark:text-gray-500'
+              : 'text-purple-600 dark:text-purple-400'
+          }`}
         />
       </button>
 
@@ -201,6 +255,16 @@ export function CustomSelect({
 
             {normalizedOptions.map((opt) => {
               const isSelected = opt.value === value;
+              const isOptIndicative =
+                opt.isPlaceholder ||
+                opt.value === 'todos' ||
+                opt.value === 'todas' ||
+                opt.value === 'mes' ||
+                (placeholderValues && placeholderValues.includes(opt.value)) ||
+                opt.label.toLowerCase().startsWith('todos') ||
+                opt.label.toLowerCase().startsWith('todas') ||
+                opt.label.toLowerCase().startsWith('todo el') ||
+                opt.label.toLowerCase() === 'este mes';
               return (
                 <button
                   key={opt.value}
@@ -209,10 +273,13 @@ export function CustomSelect({
                     onChange(opt.value);
                     setIsOpen(false);
                   }}
-                  className={`w-full px-3 py-2 text-left text-xs rounded-lg transition-colors flex items-center justify-between cursor-pointer ${isSelected
+                  className={`w-full px-3 py-2 text-left text-xs rounded-lg transition-colors flex items-center justify-between cursor-pointer ${
+                    isSelected
                       ? 'bg-purple-600 text-white font-bold shadow-xs'
+                      : isOptIndicative
+                      ? 'text-gray-500 dark:text-gray-400 hover:bg-purple-600 hover:text-white font-normal'
                       : 'text-gray-700 dark:text-gray-200 hover:bg-purple-600 hover:text-white font-medium'
-                    }`}
+                  }`}
                 >
                   <div className="truncate min-w-0 pr-2">
                     <span className="block truncate">{opt.label}</span>
