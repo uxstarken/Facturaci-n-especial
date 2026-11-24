@@ -296,6 +296,7 @@ export function PricingDashboard() {
 
   const [selectedClientDetail, setSelectedClientDetail] = useState<Client | null>(MOCK_CLIENTS[0]);
   const [currentClientsPage, setCurrentClientsPage] = useState<number>(1);
+  const [currentEvaluatedPage, setCurrentEvaluatedPage] = useState<number>(1);
   const [showAllClients, setShowAllClients] = useState<boolean>(false);
   const [showAllModificaciones, setShowAllModificaciones] = useState<boolean>(false);
   const [isSyncingSalesforce, setIsSyncingSalesforce] = useState<boolean>(false);
@@ -360,6 +361,7 @@ export function PricingDashboard() {
     setExcepcionesSearchTerm('');
     setClientProformasSearchTerm('');
     setCurrentClientsPage(1);
+    setCurrentEvaluatedPage(1);
     setShowAllClients(false);
     setShowAllModificaciones(false);
     setSfSearchTerm('');
@@ -646,10 +648,24 @@ export function PricingDashboard() {
     return list.filter((p) => matchAnyData(p, searchTerm));
   }, [globalFilteredProformas, kpiFilter, searchTerm]);
 
+  // Reiniciar página de proformas evaluadas cuando cambien filtros o término de búsqueda o KPI
+  useEffect(() => {
+    setCurrentEvaluatedPage(1);
+  }, [searchTerm, kpiFilter, filters]);
+
+  // Proformas paginadas a 10 por página para la tabla consolidada de proformas evaluadas
+  const evaluatedPerPage = 10;
+  const paginatedEvaluatedProformas = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(kpiFilteredProformas.length / evaluatedPerPage));
+    const safePage = Math.min(Math.max(1, currentEvaluatedPage), totalPages);
+    const start = (safePage - 1) * evaluatedPerPage;
+    return kpiFilteredProformas.slice(start, start + evaluatedPerPage);
+  }, [kpiFilteredProformas, currentEvaluatedPage]);
+
   // Proformas evaluadas por Pricing para la tabla consolidada (filtro general + búsqueda multi-campo)
   const proformasTarifarias = useMemo(() => {
-    return globalFilteredProformas.filter((pf) => matchAnyData(pf, searchTerm));
-  }, [globalFilteredProformas, searchTerm]);
+    return kpiFilteredProformas;
+  }, [kpiFilteredProformas]);
 
   // Clientes filtrados con KAM garantizado y datos de Pricing (multi-campo)
   const clientesFiltrados = useMemo(() => {
@@ -1071,66 +1087,372 @@ export function PricingDashboard() {
           </div>
 
           {/* ========================================================================= */}
-          {/* SECCIÓN 9: FILTROS DEL DASHBOARD (SOLO EN PESTAÑA 'KPIs de Pricing')     */}
+          {/* SUBTAB: KPIS DE PRICING (ESTRUCTURA VERTICAL REORGANIZADA)                */}
+          {/* 1. Indicadores globales (6 tarjetas interactivas)                         */}
+          {/* 2. Card unificada (Filtros + Tabla de proformas evaluadas con paginación)  */}
+          {/* 3. Bloques de diagnóstico y análisis (debajo de todo)                     */}
           {/* ========================================================================= */}
           {dashboardSubtab === 'comercial' && (
-            <div className="bg-white dark:bg-slate-900 border border-purple-200/90 dark:border-purple-900/50 rounded-2xl px-3.5 sm:px-4 py-2 sm:py-2.5 shadow-xs transition-all duration-300">
-              {/* Header del Card de Filtros (Siempre visible) */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                {/* Título con su icono */}
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold shrink-0 shadow-2xs">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-purple-600" />
+            <div className="space-y-6 animate-in fade-in duration-150">
+              {/* ========================================================================= */}
+              {/* 1. INDICADORES GLOBALES DE PRICING (6 TARJETAS PRINCIPALES INTERACTIVAS) */}
+              {/* ========================================================================= */}
+              <div className="bg-white dark:bg-slate-900 border border-purple-100 dark:border-white/10 rounded-2xl p-5 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-purple-600 shrink-0" />
+                      <span>Indicadores globales de pricing (12 KPIs)</span>
+                    </h2>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Visión global del comportamiento de Pricing: volumen auditado, tasas de rechazo, excepciones, reprocesos y tiempos de resolución
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-900 dark:text-white">
-                      Filtros
-                    </span>
-                    {activeFiltersCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 shadow-2xs">
-                        {activeFiltersCount} activo{activeFiltersCount > 1 ? 's' : ''}
-                      </span>
-                    )}
-                  </div>
+                  {kpiFilter !== 'todos' && (
+                    <button
+                      type="button"
+                      onClick={() => setKpiFilter('todos')}
+                      className="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 self-start sm:self-auto shadow-2xs"
+                      title="Restablecer filtro de tarjeta KPI"
+                    >
+                      <RotateCcw className="w-3 h-3 text-purple-600 dark:text-purple-400" />
+                      <span>Ver todas las métricas</span>
+                    </button>
+                  )}
                 </div>
 
-                {/* Número de proformas encontradas + Botón de filtros */}
-                <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                  <span className="text-xs text-purple-800 dark:text-purple-300 font-bold bg-purple-50 dark:bg-purple-950/50 px-2.5 py-1 rounded-lg border border-purple-100 dark:border-purple-900/50">
-                    {globalFilteredProformas.length} proformas encontradas
-                  </span>
-
-                <button
-                  type="button"
-                  disabled={activeFiltersCount === 0}
-                  onClick={resetFilters}
-                  title={activeFiltersCount > 0 ? 'Restablecer todos los filtros' : 'No hay filtros activos para limpiar'}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg border flex items-center gap-1 transition-all shadow-2xs ${
-                    activeFiltersCount > 0
-                      ? 'bg-purple-50 hover:bg-purple-100 text-purple-700 hover:text-purple-900 border-purple-200/80 dark:bg-purple-950/60 dark:hover:bg-purple-900/80 dark:text-purple-300 dark:border-purple-800/60 cursor-pointer active:scale-95'
-                      : 'bg-gray-50 dark:bg-slate-800/40 text-gray-400 dark:text-gray-600 border-gray-200/70 dark:border-white/5 cursor-not-allowed opacity-60'
+                {/* 6 TARJETAS PRINCIPALES DE KPIS */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {/* KPI 1: Totales */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setKpiFilter('todos')}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter('todos'); }}
+                  title="Haz clic para ver la vista general del dashboard"
+                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
+                    kpiFilter === 'todos'
+                      ? 'bg-purple-50/90 dark:bg-purple-950/40 border-purple-600 ring-2 ring-purple-600/30 shadow-md scale-[1.01]'
+                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-600/40 hover:shadow-xs'
                   }`}
                 >
-                  <RotateCcw className={`w-3 h-3 ${activeFiltersCount > 0 ? 'text-purple-600 dark:text-purple-400' : 'text-gray-400 dark:text-gray-600'}`} />
-                  <span>Limpiar</span>
-                </button>
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
+                      Total proformas
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
+                      kpiFilter === 'todos'
+                        ? 'bg-purple-600 text-white shadow-2xs'
+                        : 'text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-white/5'
+                    }`}>
+                      General
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 my-2">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      kpiFilter === 'todos'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300'
+                    }`}>
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div className="text-2xl font-bold text-gray-900 dark:text-white leading-none tracking-tight">
+                      {kpisComerciales.total}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-purple-700 dark:text-purple-300 font-medium leading-tight">
+                    {formatCurrency(kpisComerciales.montoTotal)}
+                  </div>
+                </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
-                    className={`px-3 py-1 text-xs rounded-lg font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 border shadow-xs ${
-                      isFilterPanelOpen
-                        ? 'bg-purple-600 text-white border-purple-600 shadow-purple-600/20'
-                        : 'bg-purple-50/80 hover:bg-purple-100 dark:bg-slate-800 text-purple-900 dark:text-purple-200 border-purple-200 dark:border-white/10'
-                    }`}
-                    title={isFilterPanelOpen ? 'Contraer filtros' : 'Desplegar filtros'}
-                  >
-                    <Filter className="w-3.5 h-3.5" />
-                    <span>Filtros</span>
-                    {isFilterPanelOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
+                {/* KPI 2: Aprobadas */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setKpiFilter((prev) => (prev === 'aprobadas' ? 'todos' : 'aprobadas'))}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'aprobadas' ? 'todos' : 'aprobadas')); }}
+                  title={kpiFilter === 'aprobadas' ? 'Haz clic para quitar filtro' : 'Haz clic para listar solo proformas aprobadas'}
+                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
+                    kpiFilter === 'aprobadas'
+                      ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-600 ring-2 ring-emerald-600/30 shadow-md'
+                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-emerald-300 dark:hover:border-emerald-600/40 hover:shadow-xs'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
+                      Aprobadas
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
+                      kpiFilter === 'aprobadas'
+                        ? 'bg-emerald-600 text-white shadow-2xs'
+                        : 'text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/60'
+                    }`}>
+                      Listas
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 my-2">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      kpiFilter === 'aprobadas'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+                    }`}>
+                      <CheckCircle2 className="w-4 h-4" />
+                    </div>
+                    <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 leading-none tracking-tight">
+                      {kpisComerciales.aprobadas}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium leading-tight">
+                    {kpisComerciales.tasaAprobacion}% Éxito
+                  </div>
+                </div>
+
+                {/* KPI 3: Pendientes V°B° */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setKpiFilter((prev) => (prev === 'revision' ? 'todos' : 'revision'))}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'revision' ? 'todos' : 'revision')); }}
+                  title={kpiFilter === 'revision' ? 'Haz clic para quitar filtro' : 'Haz clic para listar pendientes de autorización'}
+                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
+                    kpiFilter === 'revision'
+                      ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-600 ring-2 ring-amber-600/30 shadow-md'
+                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-amber-300 dark:hover:border-amber-600/40 hover:shadow-xs'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
+                      Pendientes V°B°
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
+                      kpiFilter === 'revision'
+                        ? 'bg-amber-600 text-white shadow-2xs'
+                        : 'text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-950/60'
+                    }`}>
+                      Por V°B°
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 my-2">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      kpiFilter === 'revision'
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300'
+                    }`}>
+                      <Hourglass className="w-4 h-4" />
+                    </div>
+                    <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 leading-none tracking-tight">
+                      {kpisComerciales.enRevision}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-amber-700 dark:text-amber-400 font-medium leading-tight">
+                    Por autorizar
+                  </div>
+                </div>
+
+                {/* KPI 4: Rechazos */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setKpiFilter((prev) => (prev === 'rechazadas' ? 'todos' : 'rechazadas'))}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'rechazadas' ? 'todos' : 'rechazadas')); }}
+                  title={kpiFilter === 'rechazadas' ? 'Haz clic para quitar filtro' : 'Haz clic para listar proformas rechazadas'}
+                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
+                    kpiFilter === 'rechazadas'
+                      ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-600 ring-2 ring-rose-600/30 shadow-md'
+                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-rose-300 dark:hover:border-rose-600/40 hover:shadow-xs'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
+                      Rechazos
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
+                      kpiFilter === 'rechazadas'
+                        ? 'bg-rose-600 text-white shadow-2xs'
+                        : 'text-rose-700 dark:text-rose-400 bg-rose-100 dark:bg-rose-950/60'
+                    }`}>
+                      Tarifa
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 my-2">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      kpiFilter === 'rechazadas'
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
+                    }`}>
+                      <RotateCcw className="w-4 h-4" />
+                    </div>
+                    <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 leading-none tracking-tight">
+                      {kpisComerciales.rechazadas}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-rose-700 dark:text-rose-400 font-medium leading-tight">
+                    {kpisComerciales.tasaRechazo}% Tasa
+                  </div>
+                </div>
+
+                {/* KPI 5: Facturadas SAP */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setKpiFilter((prev) => (prev === 'facturadas' ? 'todos' : 'facturadas'))}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'facturadas' ? 'todos' : 'facturadas')); }}
+                  title={kpiFilter === 'facturadas' ? 'Haz clic para quitar filtro' : 'Haz clic para listar proformas facturadas'}
+                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
+                    kpiFilter === 'facturadas'
+                      ? 'bg-purple-50/90 dark:bg-purple-950/40 border-purple-600 ring-2 ring-purple-600/30 shadow-md'
+                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-600/40 hover:shadow-xs'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
+                      Facturadas SAP
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
+                      kpiFilter === 'facturadas'
+                        ? 'bg-purple-600 text-white shadow-2xs'
+                        : 'text-purple-700 dark:text-purple-400 bg-purple-100 dark:bg-purple-950/60'
+                    }`}>
+                      En SAP
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 my-2">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      kpiFilter === 'facturadas'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300'
+                    }`}>
+                      <Receipt className="w-4 h-4" />
+                    </div>
+                    <div className="text-2xl font-bold text-purple-700 dark:text-purple-300 leading-none tracking-tight">
+                      {kpisComerciales.facturadas}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-purple-700 dark:text-purple-300 font-medium leading-tight">
+                    Emitidas en SAP
+                  </div>
+                </div>
+
+                {/* KPI 6: T. Aprobación */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setDashboardSubtab('kams')}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setDashboardSubtab('kams'); }}
+                  title="Haz clic para ver el detalle de desempeño por KAM"
+                  className="p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-600/40 hover:shadow-xs"
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1">
+                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
+                      T. aprobación
+                    </span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 text-indigo-700 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-950/60 flex items-center gap-0.5">
+                      <span>Ejecutivos</span>
+                      <ChevronRight className="w-2.5 h-2.5" />
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 my-2">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-2xl font-bold text-gray-900 dark:text-white leading-none tracking-tight">
+                        {kpisComerciales.tiempoPromedioAprobacionRaw}
+                      </span>
+                      <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                        días
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-gray-500 dark:text-gray-400 font-medium leading-tight">
+                    Versiones: {kpisComerciales.promedioVersiones}
+                  </div>
                 </div>
               </div>
+              </div>
+
+              {/* ========================================================================= */}
+              {/* 2. CARD UNIFICADA: FILTROS + REGISTRO DE PROFORMAS EVALUADAS              */}
+              {/* ========================================================================= */}
+              <div className="bg-white dark:bg-slate-900 border border-purple-200/90 dark:border-purple-900/50 rounded-2xl shadow-xs overflow-hidden transition-all duration-300">
+                {/* Sección Superior: Header y Panel de Filtros */}
+                <div className="px-3.5 sm:px-4 py-2.5 sm:py-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    {/* Título con su icono */}
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold shrink-0 shadow-2xs">
+                        <SlidersHorizontal className="w-3.5 h-3.5 text-purple-600" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-gray-900 dark:text-white">
+                          Filtros
+                        </span>
+                        {activeFiltersCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 shadow-2xs">
+                            {activeFiltersCount} activo{activeFiltersCount > 1 ? 's' : ''}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Buscador Multi-campo + Contador + Limpiar + Botón Filtros */}
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                      <div className="relative w-40 sm:w-56">
+                        <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type="text"
+                          placeholder="Buscar en proformas..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="w-full pl-7 pr-7 py-1 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-lg text-gray-800 dark:text-gray-200 outline-none focus:border-purple-500 shadow-2xs"
+                        />
+                        {searchTerm && (
+                          <button
+                            type="button"
+                            onClick={() => setSearchTerm('')}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5 rounded-full cursor-pointer"
+                            title="Borrar búsqueda"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+
+                      <span className="text-xs text-purple-800 dark:text-purple-300 font-bold bg-purple-50 dark:bg-purple-950/50 px-2.5 py-1 rounded-lg border border-purple-100 dark:border-purple-900/50 whitespace-nowrap">
+                        {kpiFilteredProformas.length} proformas encontradas
+                      </span>
+
+                      <button
+                        type="button"
+                        disabled={activeFiltersCount === 0 && !searchTerm && kpiFilter === 'todos'}
+                        onClick={resetFilters}
+                        title={activeFiltersCount > 0 || searchTerm || kpiFilter !== 'todos' ? 'Restablecer todos los filtros' : 'No hay filtros activos para limpiar'}
+                        className={`px-2.5 py-1 text-xs font-bold rounded-lg border flex items-center gap-1 transition-all shadow-2xs ${
+                          activeFiltersCount > 0 || searchTerm || kpiFilter !== 'todos'
+                            ? 'bg-purple-50 hover:bg-purple-100 text-purple-700 hover:text-purple-900 border-purple-200/80 dark:bg-purple-950/60 dark:hover:bg-purple-900/80 dark:text-purple-300 dark:border-purple-800/60 cursor-pointer active:scale-95'
+                            : 'bg-gray-50 dark:bg-slate-800/40 text-gray-400 dark:text-gray-600 border-gray-200/70 dark:border-white/5 cursor-not-allowed opacity-60'
+                        }`}
+                      >
+                        <RotateCcw className={`w-3 h-3 ${activeFiltersCount > 0 || searchTerm || kpiFilter !== 'todos' ? 'text-purple-600 dark:text-purple-400' : 'text-gray-400 dark:text-gray-600'}`} />
+                        <span>Limpiar</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
+                        className={`px-3 py-1 text-xs rounded-lg font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 border shadow-xs ${
+                          isFilterPanelOpen
+                            ? 'bg-purple-600 text-white border-purple-600 shadow-purple-600/20'
+                            : 'bg-purple-50/80 hover:bg-purple-100 dark:bg-slate-800 text-purple-900 dark:text-purple-200 border-purple-200 dark:border-white/10'
+                        }`}
+                        title={isFilterPanelOpen ? 'Contraer filtros' : 'Desplegar filtros'}
+                      >
+                        <Filter className="w-3.5 h-3.5" />
+                        <span>Filtros</span>
+                        {isFilterPanelOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
 
               {/* Chips cuando está contraído pero hay filtros activos */}
               {!isFilterPanelOpen && activeFiltersCount > 0 && (
@@ -1670,383 +1992,105 @@ export function PricingDashboard() {
                   )}
                 </div>
               )}
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* SUBTAB: KPIS DE PRICING (12 INDICADORES CLAVE GLOBALES)                   */}
-          {/* ========================================================================= */}
-          {dashboardSubtab === 'comercial' && (
-            <div className="bg-white dark:bg-slate-900 border border-purple-100 dark:border-white/10 rounded-2xl p-5 shadow-xs space-y-6 animate-in fade-in duration-150">
-              {/* Encabezado y Filtros Rápidos */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-purple-600 shrink-0" />
-                    <span>Indicadores globales de pricing (12 KPIs)</span>
-                  </h2>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Visión global del comportamiento de Pricing: volumen auditado, tasas de rechazo, excepciones, reprocesos, tiempos de resolución, causas principales y ranking de incidencias
-                  </p>
                 </div>
 
-                {/* Contenedor Horizontal Fijo: Buscador Multi-campo + KAM */}
-                <div className="flex items-center gap-2.5 shrink-0 flex-nowrap">
-                  <div className="relative w-48 sm:w-64">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      type="text"
-                      placeholder="Buscar en proformas..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full pl-8 pr-8 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl text-gray-800 dark:text-gray-200 outline-none focus:border-purple-500 shadow-2xs"
-                    />
-                    {searchTerm && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchTerm('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5 rounded-full hover:bg-gray-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        title="Borrar búsqueda"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                {/* Separador de línea gris */}
+                <div className="border-t border-gray-200 dark:border-white/10" />
+
+                {/* Sección Inferior: Header de Tabla "Registro de proformas evaluadas por Pricing" */}
+                <div className="p-4 border-b border-gray-100 dark:border-white/10 bg-purple-50/30 dark:bg-purple-950/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                      <span>Registro de proformas evaluadas por Pricing</span>
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      Listado general con estado de supervisión tarifaria, motivos y tiempos de resolución
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {kpiFilter !== 'todos' && (
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                        kpiFilter === 'aprobadas'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                          : kpiFilter === 'revision'
+                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
+                          : kpiFilter === 'rechazadas'
+                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
+                          : 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300'
+                      }`}>
+                        <span>Filtro KPI: {
+                          kpiFilter === 'aprobadas' ? 'Aprobadas' :
+                          kpiFilter === 'revision' ? 'Pendientes V°B°' :
+                          kpiFilter === 'rechazadas' ? 'Rechazos' :
+                          'Facturadas SAP'
+                        }</span>
+                        <button
+                          type="button"
+                          onClick={() => setKpiFilter('todos')}
+                          className="hover:opacity-75 cursor-pointer ml-0.5"
+                          title="Quitar filtro de KPI"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
                     )}
-                  </div>
-
-                  <select
-                    value={filters.kam}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, kam: e.target.value }))}
-                    className="px-3 py-1.5 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl text-gray-500 dark:text-gray-400 font-normal outline-none cursor-pointer shadow-2xs whitespace-nowrap shrink-0 min-w-[140px]"
-                  >
-                    <option value="todos">Todos los KAMs</option>
-                    {MOCK_KAMS.map((k) => (
-                      <option key={k.id} value={k.nombre}>
-                        KAM: {k.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* ========================================================================= */}
-              {/* ========================================================================= */}
-              {/* 6 TARJETAS PRINCIPALES DE KPIS (DISEÑO LIMPIO Y ESPACIOSO)                */}
-              {/* ========================================================================= */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                {/* KPI 1: Totales */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setKpiFilter('todos')}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter('todos'); }}
-                  title="Haz clic para ver la vista general del dashboard"
-                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
-                    kpiFilter === 'todos'
-                      ? 'bg-purple-50/90 dark:bg-purple-950/40 border-purple-600 ring-2 ring-purple-600/30 shadow-md scale-[1.01]'
-                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-600/40 hover:shadow-xs'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
-                      Total proformas
+                    <span className="text-xs font-bold text-purple-700 dark:text-purple-300">
+                      Mostrando {kpiFilteredProformas.length} proformas
                     </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
-                      kpiFilter === 'todos'
-                        ? 'bg-purple-600 text-white shadow-2xs'
-                        : 'text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-white/5'
-                    }`}>
-                      General
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 my-2">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      kpiFilter === 'todos'
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300'
-                    }`}>
-                      <FileText className="w-4 h-4" />
-                    </div>
-                    <div className="text-2xl font-bold text-gray-900 dark:text-white leading-none tracking-tight">
-                      {kpisComerciales.total}
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-purple-700 dark:text-purple-300 font-medium leading-tight">
-                    {formatCurrency(kpisComerciales.montoTotal)}
                   </div>
                 </div>
 
-                {/* KPI 2: Aprobadas */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setKpiFilter((prev) => (prev === 'aprobadas' ? 'todos' : 'aprobadas'))}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'aprobadas' ? 'todos' : 'aprobadas')); }}
-                  title={kpiFilter === 'aprobadas' ? 'Haz clic para quitar filtro' : 'Haz clic para listar solo proformas aprobadas'}
-                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
-                    kpiFilter === 'aprobadas'
-                      ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-600 ring-2 ring-emerald-600/30 shadow-md'
-                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-emerald-300 dark:hover:border-emerald-600/40 hover:shadow-xs'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
-                      Aprobadas
-                    </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
-                      kpiFilter === 'aprobadas'
-                        ? 'bg-emerald-600 text-white shadow-2xs'
-                        : 'text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/60'
-                    }`}>
-                      Listas
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 my-2">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      kpiFilter === 'aprobadas'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
-                    }`}>
-                      <CheckCircle2 className="w-4 h-4" />
-                    </div>
-                    <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 leading-none tracking-tight">
-                      {kpisComerciales.aprobadas}
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium leading-tight">
-                    {kpisComerciales.tasaAprobacion}% Éxito
-                  </div>
-                </div>
-
-                {/* KPI 3: Pendientes V°B° */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setKpiFilter((prev) => (prev === 'revision' ? 'todos' : 'revision'))}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'revision' ? 'todos' : 'revision')); }}
-                  title={kpiFilter === 'revision' ? 'Haz clic para quitar filtro' : 'Haz clic para listar pendientes de autorización'}
-                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
-                    kpiFilter === 'revision'
-                      ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-600 ring-2 ring-amber-600/30 shadow-md'
-                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-amber-300 dark:hover:border-amber-600/40 hover:shadow-xs'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
-                      Pendientes V°B°
-                    </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
-                      kpiFilter === 'revision'
-                        ? 'bg-amber-600 text-white shadow-2xs'
-                        : 'text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-950/60'
-                    }`}>
-                      Por V°B°
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 my-2">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      kpiFilter === 'revision'
-                        ? 'bg-amber-600 text-white'
-                        : 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300'
-                    }`}>
-                      <Hourglass className="w-4 h-4" />
-                    </div>
-                    <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 leading-none tracking-tight">
-                      {kpisComerciales.enRevision}
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-amber-700 dark:text-amber-400 font-medium leading-tight">
-                    Por autorizar
-                  </div>
-                </div>
-
-                {/* KPI 4: Rechazos */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setKpiFilter((prev) => (prev === 'rechazadas' ? 'todos' : 'rechazadas'))}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'rechazadas' ? 'todos' : 'rechazadas')); }}
-                  title={kpiFilter === 'rechazadas' ? 'Haz clic para quitar filtro' : 'Haz clic para listar proformas rechazadas'}
-                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
-                    kpiFilter === 'rechazadas'
-                      ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-600 ring-2 ring-rose-600/30 shadow-md'
-                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-rose-300 dark:hover:border-rose-600/40 hover:shadow-xs'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
-                      Rechazos
-                    </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
-                      kpiFilter === 'rechazadas'
-                        ? 'bg-rose-600 text-white shadow-2xs'
-                        : 'text-rose-700 dark:text-rose-400 bg-rose-100 dark:bg-rose-950/60'
-                    }`}>
-                      Tarifa
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 my-2">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      kpiFilter === 'rechazadas'
-                        ? 'bg-rose-600 text-white'
-                        : 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
-                    }`}>
-                      <RotateCcw className="w-4 h-4" />
-                    </div>
-                    <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 leading-none tracking-tight">
-                      {kpisComerciales.rechazadas}
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-rose-700 dark:text-rose-400 font-medium leading-tight">
-                    {kpisComerciales.tasaRechazo}% Tasa
-                  </div>
-                </div>
-
-                {/* KPI 5: Facturadas SAP */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setKpiFilter((prev) => (prev === 'facturadas' ? 'todos' : 'facturadas'))}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'facturadas' ? 'todos' : 'facturadas')); }}
-                  title={kpiFilter === 'facturadas' ? 'Haz clic para quitar filtro' : 'Haz clic para listar proformas facturadas'}
-                  className={`p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${
-                    kpiFilter === 'facturadas'
-                      ? 'bg-purple-50/90 dark:bg-purple-950/40 border-purple-600 ring-2 ring-purple-600/30 shadow-md'
-                      : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-600/40 hover:shadow-xs'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
-                      Facturadas SAP
-                    </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${
-                      kpiFilter === 'facturadas'
-                        ? 'bg-purple-600 text-white shadow-2xs'
-                        : 'text-purple-700 dark:text-purple-400 bg-purple-100 dark:bg-purple-950/60'
-                    }`}>
-                      En SAP
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 my-2">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      kpiFilter === 'facturadas'
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300'
-                    }`}>
-                      <Receipt className="w-4 h-4" />
-                    </div>
-                    <div className="text-2xl font-bold text-purple-700 dark:text-purple-300 leading-none tracking-tight">
-                      {kpisComerciales.facturadas}
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-purple-700 dark:text-purple-300 font-medium leading-tight">
-                    Emitidas en SAP
-                  </div>
-                </div>
-
-                {/* KPI 6: T. Aprobación */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setDashboardSubtab('kams')}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setDashboardSubtab('kams'); }}
-                  title="Haz clic para ver el detalle de desempeño por KAM"
-                  className="p-3.5 rounded-xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-600/40 hover:shadow-xs"
-                >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">
-                      T. aprobación
-                    </span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 text-indigo-700 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-950/60 flex items-center gap-0.5">
-                      <span>Ejecutivos</span>
-                      <ChevronRight className="w-2.5 h-2.5" />
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5 my-2">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-                      <Clock className="w-4 h-4" />
-                    </div>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-bold text-gray-900 dark:text-white leading-none tracking-tight">
-                        {kpisComerciales.tiempoPromedioAprobacionRaw}
-                      </span>
-                      <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                        días
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-[11px] text-gray-500 dark:text-gray-400 font-medium leading-tight">
-                    Versiones: {kpisComerciales.promedioVersiones}
-                  </div>
-                </div>
-              </div>
-
-              {/* ========================================================================= */}
-              {/* SUBTABLA REACTIVA AL CLIC EN CUALQUIER TARJETA DE KPI                     */}
-              {/* ========================================================================= */}
-              {kpiFilter !== 'todos' && (
-                <div className="bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200 dark:border-white/10 overflow-hidden shadow-sm animate-in fade-in duration-200">
-                  <div className="p-4 border-b border-gray-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-purple-50/40 dark:bg-purple-950/20">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                          kpiFilter === 'aprobadas'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                            : kpiFilter === 'revision'
-                            ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
-                            : kpiFilter === 'rechazadas'
-                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
-                            : 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300'
-                        }`}>
-                          {kpiFilter === 'aprobadas' && 'Proformas aprobadas / validadas'}
-                          {kpiFilter === 'revision' && 'Proformas pendientes de autorización V°B°'}
-                          {kpiFilter === 'rechazadas' && 'Proformas en rechazo / derivadas a KAM'}
-                          {kpiFilter === 'facturadas' && 'Proformas facturadas en SAP'}
-                        </span>
-                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
-                          ({kpiFilteredProformas.length} proformas)
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setKpiFilter('todos')}
-                      className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 shadow-2xs"
-                    >
-                      <XCircle className="w-4 h-4 text-purple-600" />
-                      <span>Cerrar filtro de tarjeta</span>
-                    </button>
-                  </div>
-
-                  <div className="w-full overflow-hidden">
-                    <table className="w-full table-fixed text-left border-collapse text-xs">
-                      <colgroup>
-                        <col className="w-[12%]" />
-                        <col className="w-[20%]" />
-                        <col className="w-[16%]" />
-                        <col className="w-[12%]" />
-                        <col className="w-[8%]" />
-                        <col className="w-[12%]" />
-                        <col className="w-[12%]" />
-                        <col className="w-[8%]" />
-                      </colgroup>
-                      <thead>
-                        <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
-                          <th className="py-2.5 px-3 truncate">Proforma</th>
-                          <th className="py-2.5 px-2 truncate">Cliente / Razón social</th>
-                          <th className="py-2.5 px-2 truncate">KAM / Gestor</th>
-                          <th className="py-2.5 px-2 text-right truncate">Monto</th>
-                          <th className="py-2.5 px-1 text-center truncate">Versión</th>
-                          <th className="py-2.5 px-1 text-center truncate">Estado</th>
-                          <th className="py-2.5 px-2 truncate">Motivo / Condición</th>
-                          <th className="py-2.5 px-3 text-right truncate">Acción</th>
+                {/* Tabla de Proformas Evaluadas */}
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full min-w-[850px] table-fixed text-left text-xs">
+                    <colgroup>
+                      <col className="w-[12%]" />
+                      <col className="w-[20%]" />
+                      <col className="w-[14%]" />
+                      <col className="w-[12%]" />
+                      <col className="w-[7%]" />
+                      <col className="w-[14%]" />
+                      <col className="w-[15%]" />
+                      <col className="w-[6%]" />
+                    </colgroup>
+                    <thead>
+                      <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
+                        <th className="py-2.5 px-3 truncate">Proforma</th>
+                        <th className="py-2.5 px-2 truncate">Cliente / Razón social</th>
+                        <th className="py-2.5 px-2 truncate">KAM</th>
+                        <th className="py-2.5 px-2 text-right truncate">Monto</th>
+                        <th className="py-2.5 px-1 text-center truncate">Versión</th>
+                        <th className="py-2.5 px-1 text-center truncate">Estado</th>
+                        <th className="py-2.5 px-2 truncate">Condición / Motivo</th>
+                        <th className="py-2.5 px-3 text-right truncate">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-[11px]">
+                      {paginatedEvaluatedProformas.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} className="py-12 text-center text-gray-500 dark:text-gray-400">
+                            <div className="max-w-xs mx-auto space-y-2">
+                              <p className="font-semibold text-gray-800 dark:text-gray-200">
+                                No se encontraron proformas con los filtros seleccionados.
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                Prueba ajustando los criterios de búsqueda o restableciendo los filtros.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-2 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                Restablecer todos los filtros
+                              </button>
+                            </div>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300 text-[11px]">
-                        {kpiFilteredProformas.map((p) => (
-                          <tr key={p.id} className="hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors">
+                      ) : (
+                        paginatedEvaluatedProformas.map((p) => (
+                          <tr key={p.id} className="hover:bg-purple-50/40 dark:hover:bg-slate-800/50 transition-colors">
                             <td className="py-2.5 px-3 font-mono font-bold text-purple-700 dark:text-purple-300 truncate">
                               {p.id}
                             </td>
@@ -2054,10 +2098,8 @@ export function PricingDashboard() {
                               <div className="font-bold text-gray-900 dark:text-white leading-tight truncate">{p.cliente}</div>
                               <span className="text-[9px] text-gray-500 font-mono block truncate">RUT: {p.rut}</span>
                             </td>
-                            <td className="py-2.5 px-2 truncate">
-                              <span className="font-medium text-gray-800 dark:text-gray-200 truncate block">
-                                {p.kamNombre || 'Cristián Peña'}
-                              </span>
+                            <td className="py-2.5 px-2 font-medium text-gray-700 dark:text-gray-300 truncate">
+                              {p.kamNombre || 'Cristián Peña'}
                             </td>
                             <td className="py-2.5 px-2 text-right font-mono font-bold text-gray-900 dark:text-white truncate">
                               {p.montoFormatted}
@@ -2066,40 +2108,65 @@ export function PricingDashboard() {
                               {p.versionActual || 'v1'}
                             </td>
                             <td className="py-2.5 px-1 text-center truncate">
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 truncate">
+                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold truncate ${
+                                p.estado === 'Pendiente de validación'
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  : p.estado === 'Derivada a KAM'
+                                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                  : p.estado.includes('Rechazada')
+                                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                  : p.estado.includes('Tarifas Corregidas')
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  : p.estado === 'Facturado'
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                  : p.estado.includes('Aprobada')
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                  : 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300'
+                              }`}>
                                 {p.estado}
                               </span>
                             </td>
                             <td className="py-2.5 px-2 truncate">
                               <span
                                 className="text-gray-600 dark:text-gray-300 text-[11px] truncate block"
-                                title={p.motivoRechazoPrincipal || p.observacionesPricing || 'Revisión estándar'}
+                                title={p.motivoRechazoPrincipal || p.observacionesPricing || 'Tarifario conforme'}
                               >
-                                {p.motivoRechazoPrincipal || p.observacionesPricing || 'Revisión estándar'}
+                                {p.motivoRechazoPrincipal || p.observacionesPricing || 'Tarifario conforme'}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-right truncate">
                               <div className="flex items-center justify-end">
                                 <button
                                   onClick={() => setSelectedProformaDiff(p)}
+                                  className="p-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 dark:bg-purple-950 dark:hover:bg-purple-900 text-purple-800 dark:text-purple-300 transition-all cursor-pointer inline-flex items-center justify-center hover:scale-110 active:scale-95 shadow-2xs"
                                   title="Ver comparación de versiones y detalle"
                                   aria-label="Ver detalle"
-                                  className="p-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 dark:bg-purple-950 dark:hover:bg-purple-900 dark:text-purple-300 transition-all cursor-pointer inline-flex items-center justify-center hover:scale-110 active:scale-95 shadow-2xs"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </td>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                 </div>
-              )}
+
+                {/* Paginación con TablePagination */}
+                <div className="p-4 bg-gray-50/50 dark:bg-slate-800/30">
+                  <TablePagination
+                    currentPage={currentEvaluatedPage}
+                    totalItems={kpiFilteredProformas.length}
+                    itemsPerPage={evaluatedPerPage}
+                    onPageChange={setCurrentEvaluatedPage}
+                    itemLabel="proformas"
+                  />
+                </div>
+              </div>
 
               {/* ========================================================================= */}
-              {/* BLOQUE DE ANÁLISIS 1: EVOLUCIÓN MENSUAL (12) + MOTIVOS DE RECHAZO (7)    */}
+              {/* 3. BLOQUE DE ANÁLISIS 1: EVOLUCIÓN MENSUAL (12) + MOTIVOS DE RECHAZO (7)    */}
               {/* ========================================================================= */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Indicador 12: Evolución mensual de rechazos tarifarios y reprocesos */}
@@ -2210,7 +2277,7 @@ export function PricingDashboard() {
               </div>
 
               {/* ========================================================================= */}
-              {/* BLOQUE DE ANÁLISIS 2: CLIENTES (8), KAMS (9) Y TARIFAS CRÍTICAS (10)      */}
+              {/* 4. BLOQUE DE ANÁLISIS 2: CLIENTES (8), KAMS (9) Y TARIFAS CRÍTICAS (10)      */}
               {/* ========================================================================= */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Indicador 8: Clientes con mayor cantidad de incidencias */}
@@ -2366,114 +2433,6 @@ export function PricingDashboard() {
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
-
-              {/* ========================================================================= */}
-              {/* TABLA CONSOLIDADA DE PROFORMAS AUDITADAS POR PRICING                      */}
-              {/* ========================================================================= */}
-              <div className="space-y-3 pt-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-purple-600" />
-                      <span>Registro de proformas evaluadas por Pricing</span>
-                    </h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Listado general con estado de supervisión tarifaria, motivos y tiempos de resolución
-                    </p>
-                  </div>
-                  <span className="text-xs font-bold text-purple-700 dark:text-purple-300">
-                    Mostrando {proformasTarifarias.length} proformas
-                  </span>
-                </div>
-
-                <div className="w-full overflow-hidden border border-purple-100 dark:border-white/10 rounded-xl shadow-2xs">
-                  <table className="w-full table-fixed text-left text-xs">
-                    <colgroup>
-                      <col className="w-[11%]" />
-                      <col className="w-[20%]" />
-                      <col className="w-[14%]" />
-                      <col className="w-[12%]" />
-                      <col className="w-[7%]" />
-                      <col className="w-[12%]" />
-                      <col className="w-[16%]" />
-                      <col className="w-[8%]" />
-                    </colgroup>
-                    <thead>
-                      <tr className="bg-purple-50/70 dark:bg-slate-800 text-gray-600 dark:text-gray-300 font-bold text-[10px] border-b border-purple-100 dark:border-white/10">
-                        <th className="py-2.5 px-3 truncate">Proforma</th>
-                        <th className="py-2.5 px-2 truncate">Cliente / Razón social</th>
-                        <th className="py-2.5 px-2 truncate">KAM</th>
-                        <th className="py-2.5 px-2 text-right truncate">Monto</th>
-                        <th className="py-2.5 px-1 text-center truncate">Versión</th>
-                        <th className="py-2.5 px-1 text-center truncate">Estado</th>
-                        <th className="py-2.5 px-2 truncate">Condición / Motivo</th>
-                        <th className="py-2.5 px-3 text-right truncate">Acción</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-[11px]">
-                      {proformasTarifarias.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="py-8 text-center text-gray-500">
-                            No se encontraron proformas que coincidan con la búsqueda.
-                          </td>
-                        </tr>
-                      ) : (
-                        proformasTarifarias.map((p) => (
-                          <tr key={p.id} className="hover:bg-purple-50/40 dark:hover:bg-slate-800/50 transition-colors">
-                            <td className="py-2.5 px-3 font-mono font-bold text-purple-700 dark:text-purple-300 truncate">
-                              {p.id}
-                            </td>
-                            <td className="py-2.5 px-2 truncate">
-                              <div className="font-bold text-gray-900 dark:text-white leading-tight truncate">{p.cliente}</div>
-                              <span className="text-[9px] text-gray-500 font-mono block truncate">RUT: {p.rut}</span>
-                            </td>
-                            <td className="py-2.5 px-2 font-medium text-gray-700 dark:text-gray-300 truncate">
-                              {p.kamNombre || 'Cristián Peña'}
-                            </td>
-                            <td className="py-2.5 px-2 text-right font-mono font-bold text-gray-900 dark:text-white truncate">
-                              {p.montoFormatted}
-                            </td>
-                            <td className="py-2.5 px-1 text-center font-mono font-bold text-purple-700 dark:text-purple-300 truncate">
-                              {p.versionActual || 'v1'}
-                            </td>
-                            <td className="py-2.5 px-1 text-center truncate">
-                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold truncate ${
-                                p.estado.includes('Rechazada') || p.estado.includes('Derivada')
-                                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                                  : p.estado.includes('Aprobada') || p.estado === 'Facturado'
-                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                              }`}>
-                                {p.estado}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-2 truncate">
-                              <span
-                                className="text-gray-600 dark:text-gray-300 text-[11px] truncate block"
-                                title={p.motivoRechazoPrincipal || p.observacionesPricing || 'Revisión técnica de tarifas conforme'}
-                              >
-                                {p.motivoRechazoPrincipal || p.observacionesPricing || 'Tarifario conforme'}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-3 text-right truncate">
-                              <div className="flex items-center justify-end">
-                                <button
-                                  onClick={() => setSelectedProformaDiff(p)}
-                                  className="p-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 dark:bg-purple-950 dark:hover:bg-purple-900 text-purple-800 dark:text-purple-300 transition-all cursor-pointer inline-flex items-center justify-center hover:scale-110 active:scale-95 shadow-2xs"
-                                  title="Ver comparación de versiones y detalle"
-                                  aria-label="Ver detalle"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
                 </div>
               </div>
             </div>
