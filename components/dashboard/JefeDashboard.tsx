@@ -570,6 +570,9 @@ export function JefeDashboard() {
   // Modal para Doble Validación de Aprobación (Aceptar Proforma)
   const [approvingProforma, setApprovingProforma] = useState<Proforma | null>(null);
 
+  // Modal para Comparador de Versiones (Diff)
+  const [comparingProforma, setComparingProforma] = useState<Proforma | null>(null);
+
   // Desplazamiento automático suave hacia la fila desplegada para evitar que quede cortada abajo
   const scrollToExpandedRow = (id: string) => {
     setTimeout(() => {
@@ -767,11 +770,11 @@ export function JefeDashboard() {
           className="py-4 px-4 sm:px-6 border-b-2 border-b-purple-400 dark:border-b-purple-500 border-l-4 border-l-purple-600 border-r-2 border-r-purple-300 dark:border-r-purple-700/50 shadow-inner"
         >
           <div className="space-y-3.5 max-w-6xl animate-in fade-in slide-in-from-top-1 duration-150 p-4 bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200/90 dark:border-purple-800/60 shadow-xs">
-            {/* Barra Superior del Desplegable (Acciones / Detalle) */}
+            {/* Barra Superior del Desplegable (Detalle / Estado) */}
             <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white/90 dark:bg-slate-900/90 rounded-xl border border-purple-100 dark:border-white/10 shadow-2xs">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                  {isPendingVb ? `Acciones para ${p.id}:` : `Información de Proforma ${p.id}:`}
+                  Información y detalle de {p.id}:
                 </span>
                 <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 uppercase">
                   {p.versionActual || 'v1'}
@@ -790,46 +793,8 @@ export function JefeDashboard() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Botones de Aceptar y Rechazar: SOLO presentes para proformas con estado pendiente de validación o V°B° */}
-                {isPendingVb && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setApprovingProforma(p)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer hover:scale-[1.02] active:scale-95"
-                      title="Aprobar y conceder V°B° de Jefatura"
-                    >
-                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                      <span>Aprobar V°B°</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRejectingProforma(p);
-                        setRejectionReason('Inconsistencia en Tarifas / Descuentos');
-                        setRejectionObservations('');
-                      }}
-                      className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/40 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer hover:scale-[1.02] active:scale-95"
-                      title="Rechazar o devolver con observaciones al ejecutivo"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      <span>Rechazar</span>
-                    </button>
-                  </>
-                )}
-
-                {/* Botón Descargar: siempre disponible */}
-                <button
-                  type="button"
-                  onClick={() => handleDescargarProforma(p)}
-                  className="px-3.5 py-1.5 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs hover:scale-[1.02] active:scale-95"
-                  title="Descargar proforma en formato PDF / Excel"
-                >
-                  <Download className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                  <span>Descargar</span>
-                </button>
+              <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <span>Acciones de gestión disponibles en la fila de la proforma</span>
               </div>
             </div>
 
@@ -1732,8 +1697,7 @@ export function JefeDashboard() {
                       <th className="py-2.5 px-2 text-right">Monto</th>
                       <th className="py-2.5 px-1 text-center">Versión</th>
                       <th className="py-2.5 px-1 text-center">Estado comercial</th>
-                      <th className="py-2.5 px-2">Motivo / observaciones</th>
-                      <th className="py-2.5 px-3 text-right">Acción</th>
+                      <th className="py-2.5 px-3 text-center">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
@@ -1777,53 +1741,79 @@ export function JefeDashboard() {
                                 {p.estado}
                               </span>
                             </td>
-                            <td className={cn("py-2.5 px-2 text-[11px] text-gray-600 dark:text-gray-400 max-w-[220px]", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
-                              <span className="truncate block">
-                                {p.motivoRechazoPrincipal || p.alertasElaboracion?.[0] || 'En proceso normal de supervisión.'}
-                              </span>
-                            </td>
-                            <td className={cn("py-2.5 px-3 text-right", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
-                              <div className="flex items-center justify-end">
+                            <td className={cn("py-2.5 px-3 text-center", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
+                              <div className="inline-flex items-center justify-center gap-1">
+                                {/* 1. Icono Derivadas / Comparar Versiones (Diff) */}
+                                <button
+                                  type="button"
+                                  onClick={() => setComparingProforma(p)}
+                                  className="p-1.5 rounded-lg border border-purple-200/80 dark:border-purple-800/60 bg-purple-50/80 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/70 text-purple-700 dark:text-purple-300 transition-colors cursor-pointer shadow-2xs"
+                                  title="Comparar Versiones (Diff) / Derivadas"
+                                >
+                                  <GitCompare className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* 2. Icono Rechazar (X) - solo visible si está pendiente de V°B° */}
+                                {isPendingVb && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setRejectingProforma(p);
+                                      setRejectionReason('Inconsistencia en Tarifas / Descuentos');
+                                      setRejectionObservations('');
+                                    }}
+                                    className="p-1.5 rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/80 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer shadow-2xs"
+                                    title="Rechazar / Devolver V2 con observaciones"
+                                  >
+                                    <XCircle className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+
+                                {/* 3. Icono Aprobar - solo visible si está pendiente de V°B° */}
+                                {isPendingVb && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setApprovingProforma(p)}
+                                    className="p-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/80 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer shadow-2xs"
+                                    title="Aprobar V2 (Otorgar V°B° de Jefatura)"
+                                  >
+                                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  </button>
+                                )}
+
+                                {/* 4. Icono Descarga */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDescargarProforma(p)}
+                                  className="p-1.5 rounded-lg border border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer shadow-2xs"
+                                  title="Descargar proforma (PDF / Excel)"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* 5. Icono Chevron para desplegar información extendida */}
                                 <button
                                   type="button"
                                   onClick={() => toggleRowExpanded(p.id)}
-                                  title={
-                                    isPendingVb
-                                      ? isExpanded
-                                        ? 'Ocultar información y acciones'
-                                        : 'Revisar proforma, alertas y gestionar V°B°'
-                                      : isExpanded
-                                        ? 'Ocultar información detallada'
-                                        : 'Desplegar información de proforma'
-                                  }
-                                  aria-label={
-                                    isPendingVb
-                                      ? isExpanded
-                                        ? 'Ocultar información y acciones'
-                                        : 'Revisar proforma, alertas y gestionar V°B°'
-                                      : isExpanded
-                                        ? 'Ocultar información detallada'
-                                        : 'Desplegar información de proforma'
-                                  }
                                   className={cn(
-                                    'p-1.5 rounded-lg border transition-all inline-flex items-center justify-center shadow-2xs cursor-pointer',
+                                    'p-1.5 rounded-lg border transition-all cursor-pointer shadow-2xs',
                                     isExpanded
-                                      ? 'bg-purple-600 border-purple-600 text-white shadow-sm'
-                                      : 'bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60'
+                                      ? 'bg-purple-100 dark:bg-purple-900/60 border-purple-300 text-purple-700 dark:text-purple-200'
+                                      : 'border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-500 hover:text-gray-800 dark:hover:text-white'
                                   )}
+                                  title={isExpanded ? 'Ocultar información detallada' : 'Ver alertas, observaciones y motivo de rechazo'}
                                 >
-                                  {isPendingVb ? (
-                                    <Pencil className="w-4 h-4" />
-                                  ) : isExpanded ? (
-                                    <ChevronUp className="w-4 h-4" />
-                                  ) : (
-                                    <ChevronDown className="w-4 h-4" />
-                                  )}
+                                  <ChevronDown
+                                    className={cn(
+                                      'w-3.5 h-3.5 transition-transform duration-200',
+                                      isExpanded && 'rotate-180 text-purple-700 dark:text-purple-200'
+                                    )}
+                                  />
                                 </button>
                               </div>
                             </td>
                           </tr>
-                          {isExpanded && renderExpandedDetails(p, 8)}
+                          {isExpanded && renderExpandedDetails(p, 7)}
                         </React.Fragment>
                       );
                     })}
@@ -1884,14 +1874,13 @@ export function JefeDashboard() {
                       <th className="py-3 px-1 text-center">Versión</th>
                       <th className="py-3 px-1 text-center">Supervisión V°B°</th>
                       <th className="py-3 px-1 text-center">Estado comercial</th>
-                      <th className="py-3 px-2">Motivo / alertas</th>
-                      <th className="py-3 px-3 text-right">Acción</th>
+                      <th className="py-3 px-3 text-center">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
                     {dynamicFilteredProformas.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="text-center py-12 text-gray-500 dark:text-gray-400">
+                        <td colSpan={8} className="text-center py-12 text-gray-500 dark:text-gray-400">
                           <div className="max-w-xs mx-auto space-y-2">
                             <p className="font-semibold text-gray-800 dark:text-gray-200">
                               No se encontraron proformas con los filtros seleccionados.
@@ -1961,53 +1950,79 @@ export function JefeDashboard() {
                                   {p.estado}
                                 </span>
                               </td>
-                              <td className={cn("py-3 px-2 text-[11px] text-gray-600 dark:text-gray-400 max-w-[200px]", isExpanded && "border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
-                                <span className="truncate block">
-                                  {p.motivoRechazoPrincipal || p.alertasElaboracion?.[0] || 'En proceso normal de supervisión.'}
-                                </span>
-                              </td>
-                              <td className={cn("py-3 px-3 text-right", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
-                                <div className="flex items-center justify-end">
+                              <td className={cn("py-3 px-3 text-center", isExpanded && "border-r-2 border-r-purple-300 dark:border-r-purple-700/50 border-t-2 border-t-purple-400 dark:border-t-purple-500")}>
+                                <div className="inline-flex items-center justify-center gap-1">
+                                  {/* 1. Icono Derivadas / Comparar Versiones (Diff) */}
+                                  <button
+                                    type="button"
+                                    onClick={() => setComparingProforma(p)}
+                                    className="p-1.5 rounded-lg border border-purple-200/80 dark:border-purple-800/60 bg-purple-50/80 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/70 text-purple-700 dark:text-purple-300 transition-colors cursor-pointer shadow-2xs"
+                                    title="Comparar Versiones (Diff) / Derivadas"
+                                  >
+                                    <GitCompare className="w-3.5 h-3.5" />
+                                  </button>
+
+                                  {/* 2. Icono Rechazar (X) - solo visible si está pendiente de V°B° */}
+                                  {isPendingVb && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setRejectingProforma(p);
+                                        setRejectionReason('Inconsistencia en Tarifas / Descuentos');
+                                        setRejectionObservations('');
+                                      }}
+                                      className="p-1.5 rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/80 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer shadow-2xs"
+                                      title="Rechazar / Devolver V2 con observaciones"
+                                    >
+                                      <XCircle className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+
+                                  {/* 3. Icono Aprobar - solo visible si está pendiente de V°B° */}
+                                  {isPendingVb && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setApprovingProforma(p)}
+                                      className="p-1.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/80 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer shadow-2xs"
+                                      title="Aprobar V2 (Otorgar V°B° de Jefatura)"
+                                    >
+                                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                    </button>
+                                  )}
+
+                                  {/* 4. Icono Descarga */}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDescargarProforma(p)}
+                                    className="p-1.5 rounded-lg border border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer shadow-2xs"
+                                    title="Descargar proforma (PDF / Excel)"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                  </button>
+
+                                  {/* 5. Icono Chevron para desplegar información extendida */}
                                   <button
                                     type="button"
                                     onClick={() => toggleRowExpanded(p.id)}
-                                    title={
-                                      isPendingVb
-                                        ? isExpanded
-                                          ? 'Ocultar información y acciones'
-                                          : 'Revisar proforma, alertas y gestionar V°B°'
-                                        : isExpanded
-                                          ? 'Ocultar información detallada'
-                                          : 'Desplegar información de proforma'
-                                    }
-                                    aria-label={
-                                      isPendingVb
-                                        ? isExpanded
-                                          ? 'Ocultar información y acciones'
-                                          : 'Revisar proforma, alertas y gestionar V°B°'
-                                        : isExpanded
-                                          ? 'Ocultar información detallada'
-                                          : 'Desplegar información de proforma'
-                                    }
                                     className={cn(
-                                      'p-1.5 rounded-lg border transition-all inline-flex items-center justify-center shadow-2xs cursor-pointer',
+                                      'p-1.5 rounded-lg border transition-all cursor-pointer shadow-2xs',
                                       isExpanded
-                                        ? 'bg-purple-600 border-purple-600 text-white shadow-sm'
-                                        : 'bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60'
+                                        ? 'bg-purple-100 dark:bg-purple-900/60 border-purple-300 text-purple-700 dark:text-purple-200'
+                                        : 'border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-500 hover:text-gray-800 dark:hover:text-white'
                                     )}
+                                    title={isExpanded ? 'Ocultar información detallada' : 'Ver alertas, observaciones y motivo de rechazo'}
                                   >
-                                    {isPendingVb ? (
-                                      <Pencil className="w-4 h-4" />
-                                    ) : isExpanded ? (
-                                      <ChevronUp className="w-4 h-4" />
-                                    ) : (
-                                      <ChevronDown className="w-4 h-4" />
-                                    )}
+                                    <ChevronDown
+                                      className={cn(
+                                        'w-3.5 h-3.5 transition-transform duration-200',
+                                        isExpanded && 'rotate-180 text-purple-700 dark:text-purple-200'
+                                      )}
+                                    />
                                   </button>
                                 </div>
                               </td>
                             </tr>
-                            {isExpanded && renderExpandedDetails(p, 9)}
+                            {isExpanded && renderExpandedDetails(p, 8)}
                           </React.Fragment>
                         );
                       })
@@ -2592,6 +2607,245 @@ export function JefeDashboard() {
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: COMPARADOR DE VERSIONES (DIFF)                                     */}
+      {/* ========================================================================= */}
+      {comparingProforma && (() => {
+        const versions = comparingProforma.historialVersiones || [];
+
+        // Determinar índice de la versión objetivo (la más reciente o versión actual)
+        const targetIndex = versions.length > 1 ? versions.length - 1 : 1;
+        // Determinar índice de la versión fuente (la versión inmediatamente anterior)
+        const sourceIndex = targetIndex > 0 ? targetIndex - 1 : 0;
+
+        const vSource = versions[sourceIndex] || versions[0];
+        const vSourceVersion = vSource?.version || 'v1';
+        const vSourceNum = vSource?.numeroVersion || (vSourceVersion === 'v2' ? 2 : vSourceVersion === 'v3' ? 3 : 1);
+
+        const vTarget = versions[targetIndex] || {
+          version: (comparingProforma.versionActual && comparingProforma.versionActual !== vSourceVersion)
+            ? comparingProforma.versionActual
+            : (vSourceVersion === 'v1' ? 'v2' : 'v3'),
+          numeroVersion: vSourceVersion === 'v1' ? 2 : 3,
+          fechaCreacion: comparingProforma.fecha,
+          usuarioResponsable: comparingProforma.ejecutivoNombre,
+          motivo: 'Recálculo con tarifas y cubicaje corregido',
+          observaciones: 'Versión ajustada tras observaciones del cliente.',
+          monto: comparingProforma.monto,
+          items: vSource?.items,
+        };
+
+        const vTargetVersion = vTarget.version || (comparingProforma.versionActual && comparingProforma.versionActual !== vSourceVersion ? comparingProforma.versionActual : 'v2');
+        const vTargetNum = vTarget.numeroVersion || (vTargetVersion === 'v3' ? 3 : vTargetVersion === 'v2' ? 2 : 2);
+
+        const itemsToRender = (vTarget.items && vTarget.items.length > 0)
+          ? vTarget.items
+          : (vSource?.items && vSource.items.length > 0)
+            ? vSource.items
+            : [];
+
+        const isPendingVb = comparingProforma.estadoSupervision === 'Pendiente_Autorizacion' || comparingProforma.estado === 'Pendiente de validación';
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-white/10 max-w-5xl w-full max-h-[95vh] overflow-y-auto shadow-2xl p-5 space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
+              {/* Header Modal Diff */}
+              <div className="flex items-start justify-between gap-4 border-b border-gray-100 dark:border-white/10 pb-2.5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
+                    <GitCompare className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                        Comparador de versiones: {comparingProforma.id}
+                      </h2>
+                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300">
+                        {vSourceVersion} ➔ {vTargetVersion}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Cliente: <strong>{comparingProforma.cliente}</strong> (RUT: {comparingProforma.rut}) • Responsable: {comparingProforma.ejecutivoNombre || 'Ana Valenzuela'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setComparingProforma(null)}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Comparación de Encabezado / Totales */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {/* Versión 1 (Original / Rechazada) */}
+                <div className="p-3 bg-red-50/50 dark:bg-red-950/20 border border-red-200/70 dark:border-red-900/40 rounded-xl space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-red-800 dark:text-red-300">
+                      Versión {vSourceNum} (rechazada por cliente)
+                    </span>
+                    <span className="text-[11px] font-mono text-gray-500">
+                      {vSource?.fechaCreacion || '24/08/2026'}
+                    </span>
+                  </div>
+                  <div className="text-xl font-black text-red-900 dark:text-red-200">
+                    {formatCurrency(vSource?.monto || comparingProforma.monto)}
+                  </div>
+                  <div className="text-xs text-red-800/80 dark:text-red-300/80">
+                    <strong>Motivo de rechazo:</strong> {vSource?.motivo || comparingProforma.motivoRechazoPrincipal || 'Diferencias tarifarias'}
+                  </div>
+                  {vSource?.observaciones && (
+                    <p className="text-[11px] text-gray-600 dark:text-gray-400 italic">
+                      Obs: {vSource.observaciones}
+                    </p>
+                  )}
+                </div>
+
+                {/* Versión Destino (Ajustada / Nueva) */}
+                <div className="p-3 bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                      Versión {vTargetNum} (nueva versión ajustada)
+                    </span>
+                    <span className="text-[11px] font-mono text-gray-500">
+                      {vTarget.fechaCreacion || new Date().toLocaleDateString('es-CL')}
+                    </span>
+                  </div>
+                  <div className="text-xl font-black text-emerald-900 dark:text-emerald-200">
+                    {formatCurrency(vTarget.monto || comparingProforma.monto)}
+                  </div>
+                  <div className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                    <strong>Ajuste realizado:</strong> {vTarget.motivo || 'Recálculo con tarifas y cubicaje corregido'}
+                  </div>
+                  {vTarget.observaciones && (
+                    <p className="text-[11px] text-gray-600 dark:text-gray-400 italic">
+                      Obs: {vTarget.observaciones}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Comparador de Cambios por Ítem (Diff Tabla) */}
+              <div>
+                <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-purple-600" />
+                  Desglose de ítems y modificaciones entre versiones
+                </h3>
+
+                <div className="border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden text-xs max-h-56 overflow-y-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-100/70 dark:bg-slate-800/70 text-[11px] text-gray-600 dark:text-gray-400 border-b border-gray-200 dark:border-white/10 sticky top-0 z-10 backdrop-blur-sm">
+                        <th className="py-2 px-3">Código & Concepto</th>
+                        <th className="py-2 px-3 text-right">Cant.</th>
+                        <th className="py-2 px-3 text-right">Tarifa {vSourceVersion}</th>
+                        <th className="py-2 px-3 text-right">Tarifa {vTargetVersion} (nueva)</th>
+                        <th className="py-2 px-3 text-right">Total {vSourceVersion}</th>
+                        <th className="py-2 px-3 text-right">Total {vTargetVersion}</th>
+                        <th className="py-2 px-3 text-center">Variación</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-white/5">
+                      {itemsToRender.map((item) => {
+                        const v1Item = vSource?.items?.find((i) => i.codigo === item.codigo);
+                        const diff = item.total - (v1Item?.total || item.total);
+                        return (
+                          <tr key={item.id} className={item.ajustadoEnV2 ? 'bg-amber-50/40 dark:bg-amber-950/20' : ''}>
+                            <td className="py-2 px-3 font-medium">
+                              <span className="font-mono text-purple-700 dark:text-purple-300 mr-1.5 font-bold">
+                                {item.codigo}
+                              </span>
+                              {item.descripcion}
+                              {item.ajustadoEnV2 && (
+                                <span className="ml-2 px-1.5 py-0.2 bg-amber-200 text-amber-900 text-[10px] font-bold rounded">
+                                  Modificado
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono">{item.cantidad}</td>
+                            <td className="py-2 px-3 text-right font-mono text-gray-500">
+                              {formatCurrency(v1Item?.tarifaBase || item.tarifaBase)} ({v1Item?.descuentoPct || 0}%)
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono font-bold text-gray-900 dark:text-white">
+                              {formatCurrency(item.tarifaBase)} ({item.descuentoPct}%)
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono text-gray-500">
+                              {formatCurrency(v1Item?.total || item.total)}
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono font-bold text-gray-900 dark:text-white">
+                              {formatCurrency(item.total)}
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              {diff === 0 ? (
+                                <span className="text-gray-400 font-mono text-[11px]">—</span>
+                              ) : diff < 0 ? (
+                                <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono text-[11px]">
+                                  {formatCurrency(diff)}
+                                </span>
+                              ) : (
+                                <span className="font-bold text-red-600 dark:text-red-400 font-mono text-[11px]">
+                                  +{formatCurrency(diff)}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Botones de Aprobación / Rechazo desde el Modal */}
+              <div className="flex items-center justify-between pt-2.5 border-t border-gray-100 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setComparingProforma(null)}
+                  className="px-3.5 py-1.5 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                >
+                  Cerrar comparador
+                </button>
+
+                {isPendingVb && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pf = comparingProforma;
+                        setComparingProforma(null);
+                        setRejectingProforma(pf);
+                        setRejectionReason('Inconsistencia en Tarifas / Descuentos');
+                        setRejectionObservations('');
+                      }}
+                      className="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300 font-bold text-xs rounded-xl border border-red-200 dark:border-red-900/50 transition-colors cursor-pointer flex items-center gap-1.5"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span>Rechazar versión {vTargetNum}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pf = comparingProforma;
+                        setComparingProforma(null);
+                        setApprovingProforma(pf);
+                      }}
+                      className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Aprobar versión {vTargetNum} (V°B° jefatura)</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
