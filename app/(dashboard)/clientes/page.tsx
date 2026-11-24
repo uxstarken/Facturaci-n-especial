@@ -55,14 +55,14 @@ const renderEstadoBadge = (estado: EstadoCliente, mesesInactivo?: number) => {
       </span>
     );
   }
-  if (estado === 'Próximo a vencer') {
+  if (estado === 'Próximo a vencer' || estado === 'Porvencer' || (estado as string) === 'Por vencer') {
     return (
       <span
-        title={`Próximo a vencer: Próximo a quedar inactivo (${mesesInactivo !== undefined ? `${mesesInactivo} meses inactivo` : 'próximo a cumplir 2 meses inactivo'})`}
+        title={`Porvencer: Próximo a quedar inactivo (${mesesInactivo !== undefined ? `${mesesInactivo} meses inactivo` : 'próximo a cumplir 2 meses inactivo'})`}
         className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/50 shadow-2xs whitespace-nowrap cursor-help"
       >
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-        Próximo a vencer
+        Porvencer
       </span>
     );
   }
@@ -138,7 +138,10 @@ export default function ClientesPage() {
         const matchFantasia = c.nombreFantasia.toLowerCase().includes(term);
         const matchCta = c.cuentaCorriente.numero.toLowerCase().includes(term);
         const matchEjecutivo = c.ejecutivoNombre?.toLowerCase().includes(term);
-        const matchEstado = c.estado.toLowerCase().includes(term);
+        const matchEstado =
+          c.estado.toLowerCase().includes(term) ||
+          ((c.estado === 'Próximo a vencer' || c.estado === 'Porvencer' || c.estado === 'Por vencer') &&
+            ('porvencer'.includes(term) || 'por vencer'.includes(term) || 'proximo a vencer'.includes(term)));
         return matchRut || matchRazon || matchFantasia || matchCta || matchEjecutivo || matchEstado;
       }
 

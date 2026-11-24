@@ -213,7 +213,7 @@ export interface CuentaCorriente {
   alias?: string;
 }
 
-export type EstadoCliente = 'Activo' | 'Próximo a vencer' | 'Inactivo';
+export type EstadoCliente = 'Activo' | 'Próximo a vencer' | 'Porvencer' | 'Por vencer' | 'Inactivo';
 
 export interface Client {
   id: string;

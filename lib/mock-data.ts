@@ -1160,7 +1160,7 @@ export const MOCK_CLIENTS: Client[] = [
     ],
     ejecutivoId: 'exe-2',
     ejecutivoNombre: 'Rodrigo Sepúlveda',
-    estado: 'Próximo a vencer',
+    estado: 'Porvencer',
     mesesInactivo: 1.8,
     condicionesComerciales: {
       id: 'cond-7',
@@ -1260,7 +1260,7 @@ export const MOCK_CLIENTS: Client[] = [
     ],
     ejecutivoId: undefined, // Sin ejecutivo asignado
     ejecutivoNombre: undefined,
-    estado: 'Próximo a vencer',
+    estado: 'Porvencer',
     mesesInactivo: 1.9,
     condicionesComerciales: {
       id: 'cond-9',
