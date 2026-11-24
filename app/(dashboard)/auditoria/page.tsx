@@ -51,6 +51,7 @@ export default function AuditoriaPage() {
 
   // Estados y paginación para Clientes con Mayor Cantidad de Modificaciones
   const [clientSearchTerm, setClientSearchTerm] = useState('');
+  const [clientSortOrder, setClientSortOrder] = useState<'desc' | 'asc'>('desc');
   const [clientCurrentPage, setClientCurrentPage] = useState(1);
   const CLIENTS_PER_PAGE = 10;
 
@@ -65,8 +66,15 @@ export default function AuditoriaPage() {
         const matchesEjecutivo = c.ejecutivoNombre?.toLowerCase().includes(term);
         return matchesName || matchesFantasia || matchesRut || matchesEjecutivo;
       })
-      .sort((a, b) => (b.kpis.cantidadReprocesos || 0) - (a.kpis.cantidadReprocesos || 0));
-  }, [clientSearchTerm]);
+      .sort((a, b) => {
+        const countA = a.kpis?.cantidadReprocesos || 0;
+        const countB = b.kpis?.cantidadReprocesos || 0;
+        if (countA !== countB) {
+          return clientSortOrder === 'asc' ? countA - countB : countB - countA;
+        }
+        return (a.razonSocial || '').localeCompare(b.razonSocial || '');
+      });
+  }, [clientSearchTerm, clientSortOrder]);
 
   const totalClientPages = Math.max(1, Math.ceil(filteredClients.length / CLIENTS_PER_PAGE));
   const clientStartIndex = (clientCurrentPage - 1) * CLIENTS_PER_PAGE;
@@ -870,7 +878,7 @@ export default function AuditoriaPage() {
 
             {/* Clientes con Mayor Cantidad de Modificaciones */}
             <div className="p-5 bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-100 dark:border-white/10 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -881,32 +889,50 @@ export default function AuditoriaPage() {
                   </p>
                 </div>
 
-                {/* Buscador de clientes por nombre */}
-                <div className="relative w-full sm:w-72 shrink-0">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="text"
-                    value={clientSearchTerm}
-                    onChange={(e) => {
-                      setClientSearchTerm(e.target.value);
-                      setClientCurrentPage(1);
-                    }}
-                    placeholder="Buscar cliente por nombre..."
-                    className="w-full pl-8 pr-8 py-1.5 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all shadow-2xs"
-                  />
-                  {clientSearchTerm && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setClientSearchTerm('');
+                <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0 flex-wrap">
+                  {/* Filtro para ordenar por cantidad de modificaciones */}
+                  <div className="w-full sm:w-48">
+                    <CustomSelect
+                      value={clientSortOrder}
+                      onChange={(val) => {
+                        setClientSortOrder(val as 'desc' | 'asc');
                         setClientCurrentPage(1);
                       }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5 rounded-full"
-                      title="Limpiar búsqueda"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                      options={[
+                        { value: 'desc', label: 'Mayor a menor', sublabel: 'Más modificaciones primero' },
+                        { value: 'asc', label: 'Menor a mayor', sublabel: 'Menos modificaciones primero' },
+                      ]}
+                      size="sm"
+                    />
+                  </div>
+
+                  {/* Buscador de clientes por nombre */}
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={clientSearchTerm}
+                      onChange={(e) => {
+                        setClientSearchTerm(e.target.value);
+                        setClientCurrentPage(1);
+                      }}
+                      placeholder="Buscar cliente por nombre..."
+                      className="w-full pl-8 pr-8 py-2 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all shadow-2xs"
+                    />
+                    {clientSearchTerm && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setClientSearchTerm('');
+                          setClientCurrentPage(1);
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5 rounded-full cursor-pointer"
+                        title="Limpiar búsqueda"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
