@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = (email: string, pass: string, roleOverride?: Role) => {
     localStorage.removeItem('starken_fe_logged_out');
-    
+
     if (pass && pass.length < 6) {
       return {
         success: false,
@@ -50,20 +50,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         message: 'La contraseña debe tener al menos 6 caracteres.',
       };
     }
-    
+
     const cleanEmail = email.trim().toLowerCase();
-    
+
     // Regla inteligente de asignación de perfil:
     // Si contiene "pricing" -> Pricing (Rodrigo Palma - Encargado de Pricing)
     // Si contiene "jefe" o "jefatura" -> Jefatura (Carlos Muñoz - Jefe de Facturación Especial)
-    // De lo contrario -> Ejecutivo (Ana Valenzuela)
+    // De lo contrario -> Analista (Ana Valenzuela)
     const isPricing = cleanEmail.includes('pricing');
     const isJefe = cleanEmail.includes('jefe') || cleanEmail.includes('jefatura');
-    
-    let assignedRole: Role = roleOverride || (isPricing ? 'Pricing' : isJefe ? 'Jefatura' : 'Ejecutivo');
+
+    let assignedRole: Role = roleOverride || (isPricing ? 'Pricing' : isJefe ? 'Jefatura' : 'Analista');
 
     let assignedName = 'Ana Valenzuela';
-    let assignedEmail = cleanEmail || 'ejecutivo@starken.cl';
+    let assignedEmail = cleanEmail || 'analista@starken.cl';
     let assignedId = '1';
 
     if (assignedRole === 'Pricing') {

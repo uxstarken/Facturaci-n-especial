@@ -141,7 +141,7 @@ export default function AuditoriaPage() {
   const filteredLogs = useMemo(() => {
     return auditLogs.filter((log) => {
       if (roleFilter !== 'todos') {
-        if (roleFilter === 'Ejecutivo' && (log.rol === 'Ejecutivo' || log.rol === 'Analista')) {
+        if ((roleFilter === 'Analista' || roleFilter === 'Ejecutivo') && (log.rol === 'Ejecutivo' || log.rol === 'Analista')) {
           // match
         } else if (log.rol !== roleFilter) {
           return false;
@@ -484,7 +484,7 @@ export default function AuditoriaPage() {
                   { value: 'Excepción Rechazada', label: 'Excepción rechazada' },
                   { value: 'Solicitud a KAM', label: 'Solicitud a KAM' },
                   { value: 'Sincronización Salesforce', label: 'Sincronización Salesforce' },
-                  { value: 'Reasignación de Ejecutivo', label: 'Reasignación de ejecutivo' },
+                  { value: 'Reasignación de Ejecutivo', label: 'Reasignación de analista' },
                   { value: 'Creación Nueva Versión', label: 'Creación de nueva versión' },
                   { value: 'Cambio Condiciones Comerciales', label: 'Cambio de condiciones comerciales' },
                   { value: 'Envío Proforma', label: 'Envío de proforma' },
@@ -502,7 +502,7 @@ export default function AuditoriaPage() {
                   { value: 'todos', label: 'Todos los roles' },
                   { value: 'Pricing', label: 'Pricing' },
                   { value: 'Jefatura', label: 'Jefatura' },
-                  { value: 'Ejecutivo', label: 'Ejecutivo' },
+                  { value: 'Analista', label: 'Analista' },
                   { value: 'Administrador', label: 'Administrador' },
                 ]}
               />
@@ -704,7 +704,7 @@ export default function AuditoriaPage() {
                 1.2 días
               </div>
               <p className="text-[11px] text-gray-500 mt-1">
-                Tiempo que tarda el ejecutivo en corregir y solicitar V°B°.
+                Tiempo que tarda el analista en corregir y solicitar V°B°.
               </p>
             </div>
           </div>
@@ -956,7 +956,7 @@ export default function AuditoriaPage() {
                             {client.razonSocial}
                           </div>
                           <div className="text-[10px] text-gray-500 truncate mt-0.5">
-                            {client.nombreFantasia} • <span className="text-purple-700 dark:text-purple-300 font-semibold">Ejecutivo: {client.ejecutivoNombre || 'Sin asignar'}</span>
+                            {client.nombreFantasia} • <span className="text-purple-700 dark:text-purple-300 font-semibold">Analista: {client.ejecutivoNombre || 'Sin asignar'}</span>
                           </div>
                         </div>
                       </div>

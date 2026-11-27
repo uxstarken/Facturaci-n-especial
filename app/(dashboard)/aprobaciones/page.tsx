@@ -254,14 +254,14 @@ export default function AprobacionesPage() {
       recurso: proformaId,
       objetoAfectado: `${rejectingProforma.cliente} (${proformaId})`,
       estadoAnterior: 'Pendiente_Autorizacion (v2)',
-      estadoNuevo: 'Devuelta a Ejecutivo con observaciones',
+      estadoNuevo: 'Devuelta a Analista con observaciones',
       version: rejectingProforma.versionActual || 'v2',
       motivoObservaciones: `Motivo: ${rejectionReason}. Observaciones: ${rejectionObservations}`,
       ip: '10.0.2.12',
     });
 
     showToast(
-      `Proforma ${proformaId} devuelta al ejecutivo (${rejectingProforma.ejecutivoNombre}) para corrección.`,
+      `Proforma ${proformaId} devuelta al analista (${rejectingProforma.ejecutivoNombre}) para corrección.`,
       'warning',
       6000,
       'Proforma Devuelta con Observaciones'
@@ -446,7 +446,7 @@ export default function AprobacionesPage() {
                     {activeTab === 'autorizadas' ? 'Fecha y hora de aprobación' : 'Fecha y hora de rechazo'}
                   </th>
                 )}
-                <th className="py-3.5 px-3">Ejecutivo responsable</th>
+                <th className="py-3.5 px-3">Analista responsable</th>
                 <th className="py-3.5 px-3 text-right">Monto actual</th>
                 {activeTab !== 'devueltas' && (
                   <th className="py-3.5 px-3 text-center">Acciones</th>
@@ -586,7 +586,7 @@ export default function AprobacionesPage() {
                           </td>
                         )}
 
-                        {/* Ejecutivo responsable */}
+                        {/* Analista responsable */}
                         <td
                           className={cn(
                             'py-3.5 px-3 align-middle',
@@ -756,7 +756,7 @@ export default function AprobacionesPage() {
                                     {proforma.estadoSupervision === 'Autorizada'
                                       ? `Autorizada por ${lastVersion?.aprobadoPorSupervisor || 'Jefatura'} (${lastVersion?.fechaSupervision || 'Reciente'})`
                                       : proforma.estadoSupervision === 'Devuelta_Analista'
-                                        ? `Devuelta al ejecutivo (${lastVersion?.motivo || 'Observaciones'})`
+                                        ? `Devuelta al analista (${lastVersion?.motivo || 'Observaciones'})`
                                         : 'Pendiente de autorización / V°B°'}
                                   </span>
                                 </div>
@@ -1029,7 +1029,7 @@ export default function AprobacionesPage() {
               </button>
             </div>
 
-            {/* Ficha resumen: ID de la proforma, Cliente y Ejecutivo */}
+            {/* Ficha resumen: ID de la proforma, Cliente y Analista */}
             <div className="p-3 bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 rounded-xl space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-gray-500 dark:text-gray-400 font-bold">ID Proforma:</span>
@@ -1044,7 +1044,7 @@ export default function AprobacionesPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400 font-bold">Ejecutivo responsable:</span>
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Analista responsable:</span>
                 <span className="font-semibold text-purple-700 dark:text-purple-300">
                   {approvingProforma.ejecutivoNombre || 'Ana Valenzuela'}
                 </span>
@@ -1115,7 +1115,7 @@ export default function AprobacionesPage() {
               </button>
             </div>
 
-            {/* Ficha resumen con los datos requeridos: ID, Cliente y Ejecutivo */}
+            {/* Ficha resumen con los datos requeridos: ID, Cliente y Analista */}
             <div className="p-3 bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 rounded-xl space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-gray-500 dark:text-gray-400 font-bold">ID Proforma:</span>
@@ -1130,7 +1130,7 @@ export default function AprobacionesPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400 font-bold">Ejecutivo responsable:</span>
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Analista responsable:</span>
                 <span className="font-semibold text-purple-700 dark:text-purple-300">
                   {rejectingProforma.ejecutivoNombre || 'Ana Valenzuela'}
                 </span>
@@ -1162,13 +1162,13 @@ export default function AprobacionesPage() {
               {/* Observaciones Obligatorias */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                  Observaciones detalladas para el ejecutivo ({rejectingProforma.ejecutivoNombre}): *
+                  Observaciones detalladas para el analista ({rejectingProforma.ejecutivoNombre}): *
                 </label>
                 <textarea
                   value={rejectionObservations}
                   onChange={(e) => setRejectionObservations(e.target.value)}
                   required
-                  placeholder="Detalla qué correcciones debe aplicar el ejecutivo antes de volver a solicitar V°B°..."
+                  placeholder="Detalla qué correcciones debe aplicar el analista antes de volver a solicitar V°B°..."
                   rows={2}
                   className="w-full p-2.5 text-xs bg-white dark:bg-slate-800 border border-gray-200 dark:border-white/10 rounded-xl text-gray-800 dark:text-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10 outline-none resize-none"
                 />

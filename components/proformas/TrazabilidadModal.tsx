@@ -129,7 +129,7 @@ export function TrazabilidadModal({ proforma, onClose }: TrazabilidadModalProps)
               <span>Proforma derivada automáticamente a KAM (resolución comercial)</span>
             </div>
             <p className="text-body text-gray-700 dark:text-gray-300 leading-relaxed pl-6 text-caption">
-              Esta proforma alcanzó el límite máximo de iteraciones (versión V3). Conforme a las normas de gobernanza de facturación especial, no se emitirán versiones adicionales (máximo V3) y la gestión ha sido traspasada formalmente a la <strong>Subgerencia / Ejecutivo KAM</strong>.
+              Esta proforma alcanzó el límite máximo de iteraciones (versión V3). Conforme a las normas de gobernanza de facturación especial, no se emitirán versiones adicionales (máximo V3) y la gestión ha sido traspasada formalmente a la <strong>Subgerencia / KAM</strong>.
             </p>
           </div>
         )}

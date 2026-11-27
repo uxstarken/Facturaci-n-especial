@@ -193,7 +193,7 @@ export default function ClientesPage() {
     const targetExe = executives.find((exe) => exe.id === targetExecutiveId);
     if (!targetExe) return;
 
-    const previousExeName = reassignModalClient.ejecutivoNombre || 'Sin ejecutivo asignado';
+    const previousExeName = reassignModalClient.ejecutivoNombre || 'Sin analista asignado';
     const clientName = reassignModalClient.razonSocial;
     const nowStr = new Date().toLocaleString('es-CL');
 
@@ -254,8 +254,8 @@ export default function ClientesPage() {
       accion: 'Reasignación de Ejecutivo',
       recurso: reassignModalClient.id,
       objetoAfectado: `${clientName} (${reassignModalClient.rut})`,
-      estadoAnterior: `Ejecutivo: ${previousExeName}`,
-      estadoNuevo: `Ejecutivo: ${targetExe.nombre}`,
+      estadoAnterior: `Analista: ${previousExeName}`,
+      estadoNuevo: `Analista: ${targetExe.nombre}`,
       motivoObservaciones: detalleModificacion,
       ip: '10.0.2.12',
     });
@@ -350,10 +350,10 @@ export default function ClientesPage() {
           <Users className="w-7 h-7 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-              Administración de Clientes y Asignación de Ejecutivos
+              Administración de Clientes y Asignación de Analistas
             </h1>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">
-              Supervisa la relación <span className="font-semibold text-purple-700 dark:text-purple-300">Cliente ➔ Ejecutivo responsable ➔ Proformas asociadas</span> y gestiona la cartera.
+              Supervisa la relación <span className="font-semibold text-purple-700 dark:text-purple-300">Cliente ➔ Analista responsable ➔ Proformas asociadas</span> y gestiona la cartera.
             </p>
           </div>
         </div>
@@ -374,13 +374,13 @@ export default function ClientesPage() {
             ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50 animate-pulse'
             : 'bg-gray-50 dark:bg-gray-800/40 border-gray-200 dark:border-white/10'
             }`}>
-            <div className="text-[11px] font-bold text-amber-800 dark:text-amber-400">Sin ejecutivo</div>
+            <div className="text-[11px] font-bold text-amber-800 dark:text-amber-400">Sin analista</div>
             <div className="text-lg font-bold text-amber-700 dark:text-amber-300">{unassignedClients.length}</div>
           </div>
         </div>
       </div>
 
-      {/* ALERTA: Clientes Sin Ejecutivo Asignado (Punto 1 Requerimiento Jira) */}
+      {/* ALERTA: Clientes Sin Analista Asignado (Punto 1 Requerimiento Jira) */}
       {unassignedClients.length > 0 && (
         <div className="p-4 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-3">
@@ -389,10 +389,10 @@ export default function ClientesPage() {
             </div>
             <div>
               <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                Atención: Hay {unassignedClients.length} cliente(s) sin ejecutivo responsable asignado
+                Atención: Hay {unassignedClients.length} cliente(s) sin analista responsable asignado
               </h3>
               <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
-                Los clientes sin asignar impiden el flujo continuo de elaboración y supervisión de proformas. Asigna un ejecutivo para balancear la carga.
+                Los clientes sin asignar impiden el flujo continuo de elaboración y supervisión de proformas. Asigna un analista para balancear la carga.
               </p>
             </div>
           </div>
@@ -460,7 +460,7 @@ export default function ClientesPage() {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por Razón Social, RUT (ej: 76.452.120-K), Cuenta Corriente o Ejecutivo..."
+              placeholder="Buscar por Razón Social, RUT (ej: 76.452.120-K), Cuenta Corriente o Analista..."
               className="w-full pl-9 pr-8 py-2 text-xs bg-white dark:bg-slate-800 border border-gray-200 dark:border-white/10 rounded-xl focus:border-purple-600 focus:ring-2 focus:ring-purple-600/10 outline-none transition-all"
             />
             {searchTerm && (
@@ -494,7 +494,7 @@ export default function ClientesPage() {
                 <th className="py-3.5 px-4">Cliente / razón social</th>
                 <th className="py-3.5 px-3">Rut & giro</th>
                 <th className="py-3.5 px-3">Cuenta corriente</th>
-                <th className="py-3.5 px-3">Ejecutivo responsable</th>
+                <th className="py-3.5 px-3">Analista responsable</th>
                 <th className="py-3.5 px-2 text-center">Estado</th>
                 <th className="py-3.5 px-2 text-center">Acción</th>
               </tr>
@@ -546,7 +546,7 @@ export default function ClientesPage() {
                         </span>
                       </td>
 
-                      {/* Ejecutivo Responsable con icono de cambio / actualización a la derecha y fuera del recuadro */}
+                      {/* Analista Responsable con icono de cambio / actualización a la derecha y fuera del recuadro */}
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-1.5 min-w-0">
                           {client.ejecutivoNombre ? (
@@ -564,7 +564,7 @@ export default function ClientesPage() {
                             type="button"
                             onClick={() => openReassignModal(client)}
                             className="p-1 rounded-lg border border-purple-200/80 dark:border-white/10 hover:bg-purple-100/70 dark:hover:bg-purple-950/70 text-purple-700 dark:text-purple-300 transition-all cursor-pointer shrink-0 shadow-2xs"
-                            title={client.ejecutivoId ? 'Editar / reasignar ejecutivo' : 'Asignar ejecutivo responsable'}
+                            title={client.ejecutivoId ? 'Editar / reasignar analista' : 'Asignar analista responsable'}
                           >
                             <Pencil className="w-3 h-3" />
                           </button>
@@ -681,7 +681,7 @@ export default function ClientesPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                    {reassignModalClient.ejecutivoId ? 'Reasignar ejecutivo responsable' : 'Asignar ejecutivo responsable'}
+                    {reassignModalClient.ejecutivoId ? 'Reasignar analista responsable' : 'Asignar analista responsable'}
                   </h3>
                   <p className="text-[11px] text-gray-500">
                     Impactará directamente en la gestión de las proformas asociadas.
@@ -703,20 +703,20 @@ export default function ClientesPage() {
               </div>
               <div className="flex items-center gap-4 text-gray-600 dark:text-gray-400 text-[11px]">
                 <span>RUT: <strong className="font-mono">{reassignModalClient.rut}</strong></span>
-                <span>Ejecutivo actual: <strong>{reassignModalClient.ejecutivoNombre || 'Sin asignar'}</strong></span>
+                <span>Analista actual: <strong>{reassignModalClient.ejecutivoNombre || 'Sin asignar'}</strong></span>
               </div>
             </div>
 
             <form onSubmit={handleConfirmAssignment} className="space-y-3">
-              {/* Selector de Nuevo Ejecutivo */}
+              {/* Selector de Nuevo Analista */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                  Seleccionar ejecutivo de facturación especial: *
+                  Seleccionar analista de facturación especial: *
                 </label>
                 <CustomSelect
                   value={targetExecutiveId}
                   onChange={(val) => setTargetExecutiveId(val)}
-                  placeholder="-- Seleccionar un ejecutivo --"
+                  placeholder="-- Seleccionar un analista --"
                   required
                   options={executives.map((exe) => ({
                     value: exe.id,
@@ -946,7 +946,7 @@ export default function ClientesPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-300">
                     <UserCheck className="w-3.5 h-3.5 text-purple-600" />
-                    Ejecutivo
+                    Analista
                   </div>
                   <button
                     onClick={() => openReassignModal(selectedClientDetail)}
@@ -961,7 +961,7 @@ export default function ClientesPage() {
                       {selectedClientDetail.ejecutivoNombre}
                     </p>
                     <p className="text-gray-500 text-[11px]">
-                      Ejecutivo de facturación especial
+                      Analista de facturación especial
                     </p>
                     <div className="mt-1.5 text-[10px] px-2 py-0.5 bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 rounded inline-block font-semibold">
                       Asignación activa
@@ -969,7 +969,7 @@ export default function ClientesPage() {
                   </div>
                 ) : (
                   <div className="p-2 bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 rounded-lg text-xs font-bold">
-                    ⚠️ Sin ejecutivo asignado
+                    ⚠️ Sin analista asignado
                   </div>
                 )}
               </div>

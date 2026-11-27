@@ -358,7 +358,7 @@ export function RespuestaClienteModal({
                     <div>
                       <strong className="block font-bold">Límite de iteraciones alcanzado (versión V3)</strong>
                       <p className="mt-0.5 leading-relaxed text-micro text-amber-800 dark:text-amber-300">
-                        Al rechazar la versión V3 (ya sea por medidas, tarifas o discrepancia comercial), la proforma será derivada automáticamente a la <strong>Subgerencia / Ejecutivo KAM</strong> para resolución directa. No se generará una versión V4.
+                        Al rechazar la versión V3 (ya sea por medidas, tarifas o discrepancia comercial), la proforma será derivada automáticamente a la <strong>Subgerencia / KAM</strong> para resolución directa. No se generará una versión V4.
                       </p>
                     </div>
                   </div>

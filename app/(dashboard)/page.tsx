@@ -132,7 +132,7 @@ function EjecutivoDashboardContent() {
       })
     );
     showToast(
-      `Tarifas corregidas por Pricing para ${proformaId}. El ejecutivo ya puede editar la proforma con los nuevos precios.`,
+      `Tarifas corregidas por Pricing para ${proformaId}. El analista ya puede editar la proforma con los nuevos precios.`,
       'info',
       6500,
       'Tarifas Corregidas por Pricing'
@@ -154,7 +154,7 @@ function EjecutivoDashboardContent() {
       })
     );
     showToast(
-      `Proforma ${proformaId} devuelta al ejecutivo con observaciones para nuevo ajuste de medidas.`,
+      `Proforma ${proformaId} devuelta al analista con observaciones para nuevo ajuste de medidas.`,
       'warning',
       5500,
       'Devuelta por Jefatura'
@@ -437,10 +437,10 @@ function EjecutivoDashboardContent() {
       {/* Header */}
       <div>
         <h1 className="text-h1 font-bold text-gray-900 dark:text-gray-100">
-          Hola, {user?.name.split(' ')[0] || 'Ejecutivo'} 👋
+          Hola, {user?.name.split(' ')[0] || 'Analista'} 👋
         </h1>
         <p className="text-caption text-gray-600 dark:text-gray-400">
-          Rol: <span className="font-semibold text-purple-700 dark:text-purple-400">{user?.role || 'Ejecutivo'}</span> · Gestión de proformas y validación comercial
+          Rol: <span className="font-semibold text-purple-700 dark:text-purple-400">{user?.role || 'Analista'}</span> · Gestión de proformas y validación comercial
         </p>
       </div>
 

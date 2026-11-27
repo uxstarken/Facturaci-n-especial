@@ -132,9 +132,9 @@ function SidebarContent() {
     ];
   }
 
-  const roleLabel = isPricing ? 'pricing' : isJefatura ? 'jefatura' : 'ejecutivo';
-  const roleBadgeText = isPricing ? 'Pricing' : isJefatura ? 'Jefe' : 'Ejecutivo';
-  const roleTitle = isPricing ? 'Encargado de pricing' : isJefatura ? 'Jefatura de facturación' : 'Ejecutivo de facturación';
+  const roleLabel = isPricing ? 'pricing' : isJefatura ? 'jefatura' : 'analista';
+  const roleBadgeText = isPricing ? 'Pricing' : isJefatura ? 'Jefe' : 'Analista';
+  const roleTitle = isPricing ? 'Encargado de pricing' : isJefatura ? 'Jefatura de facturación' : 'Analista de facturación';
 
   return (
     <aside className={`w-[250px] h-screen bg-gradient-to-b ${theme.sidebarBgGradient} border-r border-purple-900/15 dark:border-white/5 flex flex-col fixed top-0 left-0 z-50 shadow-[4px_0_24px_rgba(0,0,0,0.06)] overflow-hidden`}>
@@ -189,8 +189,8 @@ function SidebarContent() {
               key={item.href}
               href={item.href}
               className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-body font-medium transition-all relative whitespace-nowrap overflow-hidden group ${isItemActive
-                  ? 'bg-white/95 dark:bg-white/10 text-gray-900 dark:text-white border border-purple-100/90 dark:border-white/10 shadow-xs backdrop-blur-xl'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-white/5'
+                ? 'bg-white/95 dark:bg-white/10 text-gray-900 dark:text-white border border-purple-100/90 dark:border-white/10 shadow-xs backdrop-blur-xl'
+                : 'text-gray-700 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-white/5'
                 }`}
               title={item.label}
             >

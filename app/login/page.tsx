@@ -51,7 +51,7 @@ export default function LoginPage() {
       password,
       roleToAssign
     );
-    
+
     if (!res.success) {
       setErrorMsg(res.message || 'Error al iniciar sesión');
       return;
@@ -171,11 +171,10 @@ export default function LoginPage() {
                     setEmail('pricing@starken.cl');
                     setPassword('123456');
                   }}
-                  className={`text-left p-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                    email.includes('pricing')
+                  className={`text-left p-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${email.includes('pricing')
                       ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
                       : 'bg-white text-gray-700 border-purple-200 hover:bg-purple-100/50'
-                  }`}
+                    }`}
                 >
                   <div className="font-bold flex items-center gap-1">🏷️ Pricing</div>
                   <div className={`text-[10px] truncate ${email.includes('pricing') ? 'text-purple-100' : 'text-gray-500'}`}>
@@ -189,11 +188,10 @@ export default function LoginPage() {
                     setEmail('jefe@starken.cl');
                     setPassword('123456');
                   }}
-                  className={`text-left p-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                    email.includes('jefe')
+                  className={`text-left p-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${email.includes('jefe')
                       ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
                       : 'bg-white text-gray-700 border-purple-200 hover:bg-purple-100/50'
-                  }`}
+                    }`}
                 >
                   <div className="font-bold flex items-center gap-1">👔 Jefatura</div>
                   <div className={`text-[10px] truncate ${email.includes('jefe') ? 'text-purple-100' : 'text-gray-500'}`}>
@@ -204,18 +202,17 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setEmail('ejecutivo@starken.cl');
+                    setEmail('analista@starken.cl');
                     setPassword('123456');
                   }}
-                  className={`text-left p-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                    !email.includes('jefe') && !email.includes('pricing') && email
+                  className={`text-left p-2 rounded-lg border text-xs font-medium transition-all cursor-pointer ${!email.includes('jefe') && !email.includes('pricing') && email
                       ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
                       : 'bg-white text-gray-700 border-purple-200 hover:bg-purple-100/50'
-                  }`}
+                    }`}
                 >
-                  <div className="font-bold flex items-center gap-1">📋 Ejecutivo</div>
+                  <div className="font-bold flex items-center gap-1">📋 Analista</div>
                   <div className={`text-[10px] truncate ${!email.includes('jefe') && !email.includes('pricing') && email ? 'text-purple-100' : 'text-gray-500'}`}>
-                    ejecutivo@starken.cl
+                    analista@starken.cl
                   </div>
                 </button>
               </div>

@@ -154,7 +154,7 @@ function DashboardFiltersPanel({
           )}
           {(tab === 'comercial' || tab === 'ejecutivos') && filters.ejecutivoId !== 'todos' && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
-              Ejecutivo: {MOCK_EXECUTIVES.find(e => e.id === filters.ejecutivoId)?.nombre || filters.ejecutivoId}
+              Analista: {MOCK_EXECUTIVES.find(e => e.id === filters.ejecutivoId)?.nombre || filters.ejecutivoId}
               <button type="button" onClick={() => setFilters(p => ({ ...p, ejecutivoId: 'todos' }))} className="hover:text-purple-950 cursor-pointer">
                 <X className="w-3 h-3" />
               </button>
@@ -231,18 +231,18 @@ function DashboardFiltersPanel({
                   />
                 </div>
 
-                {/* 2. Ejecutivo */}
+                {/* 2. Analista */}
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
                     <Users className="w-3 h-3 text-purple-600" />
-                    <span>Ejecutivo</span>
+                    <span>Analista</span>
                   </label>
                   <CustomSelect
                     value={filters.ejecutivoId}
                     onChange={(val) => setFilters((prev) => ({ ...prev, ejecutivoId: val }))}
                     placeholder=""
                     options={[
-                      { value: 'todos', label: 'Todos los ejecutivos' },
+                      { value: 'todos', label: 'Todos los analistas' },
                       ...MOCK_EXECUTIVES.map((exe) => ({ value: exe.id, label: exe.nombre })),
                     ]}
                   />
@@ -333,7 +333,7 @@ function DashboardFiltersPanel({
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm && setSearchTerm(e.target.value)}
-                  placeholder="Buscar en tiempo real por RUT, Razón Social del Cliente, ID de Proforma o Ejecutivo..."
+                  placeholder="Buscar en tiempo real por RUT, Razón Social del Cliente, ID de Proforma o Analista..."
                   className="w-full pl-9 pr-8 py-2 text-xs bg-gray-50 dark:bg-slate-800 border border-purple-200/80 dark:border-white/10 rounded-xl font-normal text-gray-600 dark:text-gray-300 placeholder:text-gray-400 dark:placeholder:text-gray-500 placeholder:font-normal focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 outline-none shadow-2xs"
                 />
                 {searchTerm && (
@@ -350,7 +350,7 @@ function DashboardFiltersPanel({
             </>
           )}
 
-          {/* Caso 2: KPIs por Ejecutivo (Periodo, Cliente, Ejecutivo) */}
+          {/* Caso 2: KPIs por Analista (Periodo, Cliente, Analista) */}
           {tab === 'ejecutivos' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               {/* 1. Periodo */}
@@ -391,18 +391,18 @@ function DashboardFiltersPanel({
                 />
               </div>
 
-              {/* 3. Ejecutivo */}
+              {/* 3. Analista */}
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
                   <Users className="w-3 h-3 text-purple-600" />
-                  <span>Ejecutivo</span>
+                  <span>Analista</span>
                 </label>
                 <CustomSelect
                   value={filters.ejecutivoId}
                   onChange={(val) => setFilters((prev) => ({ ...prev, ejecutivoId: val }))}
                   placeholder=""
                   options={[
-                    { value: 'todos', label: 'Todos los ejecutivos' },
+                    { value: 'todos', label: 'Todos los analistas' },
                     ...MOCK_EXECUTIVES.map((exe) => ({ value: exe.id, label: exe.nombre })),
                   ]}
                 />
@@ -501,8 +501,8 @@ function TablePagination({
             onClick={() => onPageChange(Math.max(1, safePage - 1))}
             disabled={safePage === 1}
             className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${safePage === 1
-                ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
-                : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
+              ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
+              : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
               }`}
             title="Página anterior"
           >
@@ -520,8 +520,8 @@ function TablePagination({
                   type="button"
                   onClick={() => onPageChange(page)}
                   className={`w-7 h-7 text-xs rounded-lg font-bold flex items-center justify-center transition-all ${isActive
-                      ? 'bg-purple-600 text-white shadow-xs'
-                      : 'border border-purple-200/80 dark:border-white/10 text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 cursor-pointer shadow-2xs'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'border border-purple-200/80 dark:border-white/10 text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 cursor-pointer shadow-2xs'
                     }`}
                   title={`Ir a página ${page}`}
                 >
@@ -537,8 +537,8 @@ function TablePagination({
             onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
             disabled={safePage === totalPages}
             className={`px-2.5 py-1 text-xs font-semibold rounded-lg border flex items-center gap-1 transition-all ${safePage === totalPages
-                ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
-                : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
+              ? 'border-gray-200 dark:border-white/5 text-gray-400 dark:text-gray-600 bg-gray-50 dark:bg-slate-800/40 cursor-not-allowed opacity-60'
+              : 'border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 shadow-2xs cursor-pointer active:scale-95'
               }`}
             title="Página siguiente"
           >
@@ -725,14 +725,14 @@ export function JefeDashboard() {
       recurso: proformaId,
       objetoAfectado: `${rejectingProforma.cliente} (${proformaId})`,
       estadoAnterior: rejectingProforma.estadoSupervision || 'Pendiente_Autorizacion',
-      estadoNuevo: 'Devuelta a Ejecutivo con observaciones',
+      estadoNuevo: 'Devuelta a Analista con observaciones',
       version: rejectingProforma.versionActual || 'v2',
       motivoObservaciones: `Motivo: ${rejectionReason}. Observaciones: ${rejectionObservations}`,
       ip: '10.0.2.12',
     });
 
     showToast(
-      `Proforma ${proformaId} devuelta al ejecutivo (${rejectingProforma.ejecutivoNombre || 'Asignado'}) para corrección.`,
+      `Proforma ${proformaId} devuelta al analista (${rejectingProforma.ejecutivoNombre || 'Asignado'}) para corrección.`,
       'warning',
       6000,
       'Proforma Devuelta con Observaciones'
@@ -865,7 +865,7 @@ export function JefeDashboard() {
                   {p.estadoSupervision === 'Autorizada'
                     ? 'Autorizada / V°B° Otorgado'
                     : p.estadoSupervision === 'Devuelta_Analista'
-                      ? 'Devuelta a Ejecutivo'
+                      ? 'Devuelta a Analista'
                       : 'Pendiente de Autorización / V°B°'}
                 </span>
               </div>
@@ -1366,7 +1366,7 @@ export function JefeDashboard() {
           Hola, {user?.name?.split(' ')[0] || 'Carlos'} 👋
         </h1>
         <p className="text-caption text-gray-600 dark:text-gray-400">
-          Rol: <span className="font-semibold text-purple-700 dark:text-purple-400">Jefatura de facturación</span> · Supervisión centralizada, control de ejecutivos y clientes
+          Rol: <span className="font-semibold text-purple-700 dark:text-purple-400">Jefatura de facturación</span> · Supervisión centralizada, control de analistas y clientes
         </p>
       </div>
 
@@ -1391,7 +1391,7 @@ export function JefeDashboard() {
             }`}
         >
           <Users className="w-4 h-4" />
-          <span>KPIs por ejecutivo ({filteredEjecutivosData.length})</span>
+          <span>KPIs por analista ({filteredEjecutivosData.length})</span>
         </button>
 
         <button
@@ -1615,7 +1615,7 @@ export function JefeDashboard() {
               tabIndex={0}
               onClick={() => setActiveTab('ejecutivos')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveTab('ejecutivos'); }}
-              title="Haz clic para ver el detalle de desempeño por ejecutivo"
+              title="Haz clic para ver el detalle de desempeño por analista"
               className="p-3.5 rounded-2xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-purple-300 dark:hover:border-purple-600/40 hover:shadow-sm"
             >
               <div className="flex items-start justify-between gap-1 mb-1">
@@ -1623,7 +1623,7 @@ export function JefeDashboard() {
                   T. aprobación
                 </span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 text-indigo-700 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-950/60 flex items-center gap-0.5">
-                  <span>Ejecutivos</span>
+                  <span>Analistas</span>
                   <ChevronRight className="w-2.5 h-2.5" />
                 </span>
               </div>
@@ -1689,7 +1689,7 @@ export function JefeDashboard() {
                     <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
                       <th className="py-2.5 px-3">Proforma ID</th>
                       <th className="py-2.5 px-2">Cliente / razón social</th>
-                      <th className="py-2.5 px-2">Ejecutivo</th>
+                      <th className="py-2.5 px-2">Analista</th>
                       <th className="py-2.5 px-2 text-right">Monto</th>
                       <th className="py-2.5 px-1 text-center">Versión</th>
                       <th className="py-2.5 px-1 text-center">Estado comercial</th>
@@ -1865,7 +1865,7 @@ export function JefeDashboard() {
                     <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
                       <th className="py-3 px-3">Proforma ID</th>
                       <th className="py-3 px-2">Cliente / razón social</th>
-                      <th className="py-3 px-2">Ejecutivo responsable</th>
+                      <th className="py-3 px-2">Analista responsable</th>
                       <th className="py-3 px-2 text-right">Monto</th>
                       <th className="py-3 px-1 text-center">Versión</th>
                       <th className="py-3 px-1 text-center">Supervisión V°B°</th>
@@ -2041,14 +2041,14 @@ export function JefeDashboard() {
       )}
 
       {/* ========================================================================= */}
-      {/* PESTAÑA 2: KPIS POR EJECUTIVO (Punto 6 Requerimiento Jira)                 */}
+      {/* PESTAÑA 2: KPIS POR ANALISTA (Punto 6 Requerimiento Jira)                   */}
       {/* ========================================================================= */}
       {(activeTab === 'ejecutivos' || activeTab === 'analistas') && (
         <div className="bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200/90 dark:border-purple-900/50 overflow-hidden shadow-xs animate-in fade-in duration-200">
-          {/* Sección Superior: Filtros (Período, Cliente, Ejecutivo) */}
+          {/* Sección Superior: Filtros (Período, Cliente, Analista) */}
           <DashboardFiltersPanel
             tab="ejecutivos"
-            totalFoundText={`${filteredEjecutivosData.length} ejecutivo${filteredEjecutivosData.length === 1 ? '' : 's'} encontrado${filteredEjecutivosData.length === 1 ? '' : 's'}`}
+            totalFoundText={`${filteredEjecutivosData.length} analista${filteredEjecutivosData.length === 1 ? '' : 's'} encontrado${filteredEjecutivosData.length === 1 ? '' : 's'}`}
             filters={filters}
             setFilters={setFilters}
             activeFiltersCount={activeFiltersCount}
@@ -2060,14 +2060,14 @@ export function JefeDashboard() {
           {/* Separador de línea gris */}
           <div className="border-t border-gray-200 dark:border-white/10" />
 
-          {/* Sección Inferior: Header de Tabla de Ejecutivos */}
+          {/* Sección Inferior: Header de Tabla de Analistas */}
           <div className="p-4 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-purple-50/30 dark:bg-purple-950/10">
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                Desempeño individual de ejecutivos de facturación
+                Desempeño individual de analistas de facturación
               </h3>
               <p className="text-xs text-gray-500">
-                Permite identificar balance de carga de trabajo, eficiencia y oportunidades de mejora por ejecutivo según el período seleccionado.
+                Permite identificar balance de carga de trabajo, eficiencia y oportunidades de mejora por analista según el período seleccionado.
               </p>
             </div>
           </div>
@@ -2077,8 +2077,8 @@ export function JefeDashboard() {
               <thead>
                 <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
                   <th className="py-2.5 px-3 min-w-[170px]">
-                    <Tooltip content="Ejecutivo de Facturación Especial asignado">
-                      <span>Ejecutivo</span>
+                    <Tooltip content="Analista de Facturación Especial asignado">
+                      <span>Analista</span>
                     </Tooltip>
                   </th>
                   <th className="py-2.5 px-2 text-center">
@@ -2152,7 +2152,7 @@ export function JefeDashboard() {
                 {filteredEjecutivosData.length === 0 ? (
                   <tr>
                     <td colSpan={14} className="py-8 text-center text-gray-500 dark:text-gray-400 font-medium">
-                      No se encontraron ejecutivos con los filtros seleccionados.
+                      No se encontraron analistas con los filtros seleccionados.
                     </td>
                   </tr>
                 ) : (
@@ -2240,13 +2240,13 @@ export function JefeDashboard() {
             </table>
           </div>
 
-          {/* Paginador para desempeño de ejecutivos */}
+          {/* Paginador para desempeño de analistas */}
           <TablePagination
             currentPage={safePageEjecutivos}
             totalItems={filteredEjecutivosData.length}
             itemsPerPage={ITEMS_PER_PAGE}
             onPageChange={setPageEjecutivos}
-            itemLabel="ejecutivos"
+            itemLabel="analistas"
           />
         </div>
       )}
@@ -2302,7 +2302,7 @@ export function JefeDashboard() {
                 <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
                   <th className="py-2.5 px-3">Cliente / razón social</th>
                   <th className="py-2.5 px-1.5">RUT</th>
-                  <th className="py-2.5 px-1.5">Ejecutivo</th>
+                  <th className="py-2.5 px-1.5">Analista</th>
                   <th className="py-2.5 px-1 text-center">Total</th>
                   <th className="py-2.5 px-1 text-center">Aprob.</th>
                   <th className="py-2.5 px-1 text-center">Rech.</th>
@@ -2451,7 +2451,7 @@ export function JefeDashboard() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400 font-bold">Ejecutivo responsable:</span>
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Analista responsable:</span>
                 <span className="font-semibold text-purple-700 dark:text-purple-300">
                   {approvingProforma.ejecutivoNombre || 'Ana Valenzuela'}
                 </span>
@@ -2537,7 +2537,7 @@ export function JefeDashboard() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400 font-bold">Ejecutivo responsable:</span>
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Analista responsable:</span>
                 <span className="font-semibold text-purple-700 dark:text-purple-300">
                   {rejectingProforma.ejecutivoNombre || 'Ana Valenzuela'}
                 </span>
@@ -2569,13 +2569,13 @@ export function JefeDashboard() {
               {/* Observaciones Obligatorias */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                  Observaciones detalladas para el ejecutivo ({rejectingProforma.ejecutivoNombre || 'Asignado'}): *
+                  Observaciones detalladas para el analista ({rejectingProforma.ejecutivoNombre || 'Asignado'}): *
                 </label>
                 <textarea
                   value={rejectionObservations}
                   onChange={(e) => setRejectionObservations(e.target.value)}
                   required
-                  placeholder="Detalla qué correcciones debe aplicar el ejecutivo antes de volver a solicitar V°B°..."
+                  placeholder="Detalla qué correcciones debe aplicar el analista antes de volver a solicitar V°B°..."
                   rows={2}
                   className="w-full p-2.5 text-xs bg-white dark:bg-slate-800 border border-gray-200 dark:border-white/10 rounded-xl text-gray-800 dark:text-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10 outline-none resize-none"
                 />

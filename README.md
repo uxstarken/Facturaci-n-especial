@@ -9,7 +9,7 @@ Plataforma integral desarrollada en Next.js (App Router), TypeScript y Tailwind 
 1. **Gestión de Proformas y Estados:**
    * Aprobación / Rechazo con respaldo de correos y evidencia adjunta.
    * Flujo de estados: `Aprobada`, `Rechazada v1`, `Rechazada v2`, `Derivada a KAM`, `Enviado a Pricing` y `Pendiente de validación`.
-   * Bloqueo inteligente al alcanzar rechazos en Versión V3 con derivación directa al Ejecutivo KAM (Key Account Manager), sin generar nunca una V4.
+   * Bloqueo inteligente al alcanzar rechazos en Versión V3 con derivación directa al KAM (Key Account Manager), sin generar nunca una V4.
 
 2. **Línea de Tiempo y Trazabilidad Multi-Versión:**
    * Acordeón horizontal interactivo (`V1`, `V2`, `V3`) con desglose de montos netos, fechas, motivos de discrepancia y descarga de documentos emitidos.
@@ -21,7 +21,7 @@ Plataforma integral desarrollada en Next.js (App Router), TypeScript y Tailwind 
    * Agrupación por SKU único para resolución masiva de 500+ Órdenes de Flete (OFs).
 
 4. **Autenticación y Roles:**
-   * Soporte para roles: `Ejecutivo`, `Jefatura`, `Administrador` y `Gerencia`.
+   * Soporte para roles: `Analista`, `Jefatura`, `Pricing`, `Administrador` y `Gerencia`.
    * Simulación de 2FA y registro de auditoría.
 
 ---

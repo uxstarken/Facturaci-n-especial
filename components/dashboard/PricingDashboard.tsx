@@ -1347,7 +1347,7 @@ export function PricingDashboard() {
                       T. aprobación
                     </span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 text-indigo-700 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-950/60 flex items-center gap-0.5">
-                      <span>Ejecutivos</span>
+                      <span>Analistas</span>
                       <ChevronRight className="w-2.5 h-2.5" />
                     </span>
                   </div>
@@ -1500,7 +1500,7 @@ export function PricingDashboard() {
                   )}
                   {filters.ejecutivo !== 'todos' && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
-                      Ejecutivo: {filters.ejecutivo}
+                      Analista: {filters.ejecutivo}
                       <button type="button" onClick={() => setFilters(p => ({ ...p, ejecutivo: 'todos' }))} className="hover:text-purple-950 cursor-pointer">
                         <X className="w-3 h-3" />
                       </button>
@@ -1704,11 +1704,11 @@ export function PricingDashboard() {
                       </select>
                     </div>
 
-                    {/* 6. Ejecutivo */}
+                    {/* 6. Analista */}
                     <div className="space-y-1">
                       <label className="text-[11px] font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1">
                         <Users className="w-3 h-3 text-purple-600" />
-                        <span>Ejecutivo</span>
+                        <span>Analista</span>
                       </label>
                       <select
                         value={filters.ejecutivo}
@@ -1720,7 +1720,7 @@ export function PricingDashboard() {
                             : 'font-semibold text-gray-900 dark:text-gray-100 border-purple-400 dark:border-purple-600 bg-purple-50/20 dark:bg-purple-950/20'
                         )}
                       >
-                        <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los ejecutivos</option>
+                        <option value="todos" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">Todos los analistas</option>
                         {filterOptions.ejecutivos.map((ej) => (
                           <option key={ej} value={ej} className="text-gray-900 dark:text-gray-100 bg-white dark:bg-slate-900">
                             {ej}
@@ -1976,7 +1976,7 @@ export function PricingDashboard() {
                       )}
                       {filters.ejecutivo !== 'todos' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
-                          Ejecutivo: {filters.ejecutivo}
+                          Analista: {filters.ejecutivo}
                           <button type="button" onClick={() => setFilters(p => ({ ...p, ejecutivo: 'todos' }))} className="hover:text-purple-950 cursor-pointer">
                             <X className="w-3 h-3" />
                           </button>
@@ -3449,7 +3449,7 @@ export function PricingDashboard() {
                     <th className="py-2.5 px-3 truncate">Proforma</th>
                     <th className="py-2.5 px-3 truncate">Cliente y RUT</th>
                     <th className="py-2.5 px-2 truncate">KAM</th>
-                    <th className="py-2.5 px-2 truncate">Ejecutivo</th>
+                    <th className="py-2.5 px-2 truncate">Analista</th>
                     <th className="py-2.5 px-3 truncate">Tarifa aplicada vs esperada</th>
                     <th className="py-2.5 px-2 text-center truncate">Descuento</th>
                     <th className="py-2.5 px-2 text-center truncate">Estado</th>
@@ -3522,7 +3522,7 @@ export function PricingDashboard() {
                             {pf.kamNombre || 'Cristián Peña'}
                           </td>
 
-                          {/* Ejecutivo */}
+                          {/* Analista */}
                           <td className="py-2.5 px-2 text-gray-600 dark:text-gray-400 truncate text-xs">
                             {pf.ejecutivoNombre || 'Ana Valenzuela'}
                           </td>
@@ -3637,7 +3637,7 @@ export function PricingDashboard() {
                   Clientes y tarifas
                 </h1>
                 <p className="text-caption text-gray-600 dark:text-gray-400">
-                  Supervisión de acuerdos vigentes, tarifas homologadas por cliente y cadena consolidada KAM - Ejecutivo
+                  Supervisión de acuerdos vigentes, tarifas homologadas por cliente y cadena consolidada KAM - Analista
                 </p>
               </div>
             </div>
@@ -3732,7 +3732,7 @@ export function PricingDashboard() {
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
                         <ShieldCheck className="w-4 h-4 text-purple-600" />
-                        Cadena consolidada: Cliente ➔ KAM ➔ Ejecutivo ➔ Tarifas
+                        Cadena consolidada: Cliente ➔ KAM ➔ Analista ➔ Tarifas
                       </span>
                       <span className="text-xs font-mono font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-900/60 px-2 py-0.5 rounded-md">
                         ID: {selectedClientDetail.id}
@@ -3753,7 +3753,7 @@ export function PricingDashboard() {
                       </span>
                       <ArrowRight className="w-3.5 h-3.5 text-purple-500 shrink-0" />
                       <span className="px-2.5 py-1.5 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 rounded-xl border border-purple-100 dark:border-white/10 shadow-2xs">
-                        📋 Ejec: {selectedClientDetail.ejecutivoNombre || 'Ana Valenzuela'}
+                        📋 Analista: {selectedClientDetail.ejecutivoNombre || 'Ana Valenzuela'}
                       </span>
                     </div>
                   </div>
@@ -4503,7 +4503,7 @@ export function PricingDashboard() {
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: 'Validada', label: 'Validar condición tarifaria', desc: 'Aprueba tarifas y libera emisión' },
-                    { id: 'Corregida', label: 'Solicitar corrección a FE', desc: 'Devuelve con notas al ejecutivo' },
+                    { id: 'Corregida', label: 'Solicitar corrección a FE', desc: 'Devuelve con notas al analista' },
                     { id: 'Solicitar_KAM', label: 'Solicitar revisión al KAM', desc: 'Deriva a negociación comercial' },
                     { id: 'Rechazada_Definitiva', label: 'Rechazo definitivo', desc: 'Tarifa inviable / sin margen' },
                   ].map((act) => (
