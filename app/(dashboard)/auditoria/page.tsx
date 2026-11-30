@@ -137,6 +137,52 @@ export default function AuditoriaPage() {
     };
   }, []);
 
+  // Opciones de filtro por mes (últimos 11 meses + Todo el historial)
+  const monthFilterOptions = useMemo(() => {
+    const MONTH_NAMES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+    ];
+    const options = [{ value: 'todos', label: 'Todo el historial' }];
+    const now = new Date();
+
+    for (let i = 0; i < 11; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const year = d.getFullYear();
+      const month = d.getMonth();
+      const monthStr = String(month + 1).padStart(2, '0');
+      options.push({
+        value: `${year}-${monthStr}`,
+        label: `${MONTH_NAMES[month]} ${year}`,
+      });
+    }
+    return options;
+  }, []);
+
+  // Función utilitaria para parsear año y mes de una fecha en la bitácora
+  const parseLogYearMonth = (dateStr?: string): string | null => {
+    if (!dateStr) return null;
+    const dmyMatch = dateStr.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmyMatch) {
+      const month = dmyMatch[2].padStart(2, '0');
+      const year = dmyMatch[3];
+      return `${year}-${month}`;
+    }
+    const ymdMatch = dateStr.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+    if (ymdMatch) {
+      const year = ymdMatch[1];
+      const month = ymdMatch[2].padStart(2, '0');
+      return `${year}-${month}`;
+    }
+    const parsed = new Date(dateStr);
+    if (!isNaN(parsed.getTime())) {
+      const year = parsed.getFullYear();
+      const month = String(parsed.getMonth() + 1).padStart(2, '0');
+      return `${year}-${month}`;
+    }
+    return null;
+  };
+
   // Filtrado de la bitácora
   const filteredLogs = useMemo(() => {
     return auditLogs.filter((log) => {
@@ -149,6 +195,14 @@ export default function AuditoriaPage() {
       }
       if (actionFilter !== 'todos' && log.accion !== actionFilter) return false;
 
+      // Filtro por mes (últimos 11 meses)
+      if (timeFilter !== 'todos') {
+        const logYm = parseLogYearMonth(log.fechaHora || log.ts);
+        if (logYm !== timeFilter) {
+          return false;
+        }
+      }
+
       if (searchTerm.trim()) {
         const term = searchTerm.toLowerCase();
         const matchUser = log.usuario.toLowerCase().includes(term);
@@ -160,7 +214,7 @@ export default function AuditoriaPage() {
 
       return true;
     });
-  }, [auditLogs, roleFilter, actionFilter, searchTerm]);
+  }, [auditLogs, roleFilter, actionFilter, searchTerm, timeFilter]);
 
   // Datos para el modal de versiones
   const versionModalData = useMemo(() => {
@@ -513,12 +567,7 @@ export default function AuditoriaPage() {
                 value={timeFilter}
                 onChange={(val) => setTimeFilter(val)}
                 placeholder=""
-                options={[
-                  { value: 'todos', label: 'Todo el historial' },
-                  { value: 'hoy', label: 'Hoy' },
-                  { value: 'semana', label: 'Últimos 7 días' },
-                  { value: 'mes', label: 'Últimos 30 días' },
-                ]}
+                options={monthFilterOptions}
               />
             </div>
           </div>
