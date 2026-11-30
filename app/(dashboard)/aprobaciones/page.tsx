@@ -1082,9 +1082,10 @@ export default function AprobacionesPage() {
                 </div>
               </div>
 
-              {/* Si supera $5.000.000 -> Inputs de Jefatura que autoriza y Evidencia de la aprobación */}
-              {superaMontoMaximo && (
-                <div className="space-y-3 pt-1">
+              {/* Sección de autorización y evidencia */}
+              <div className="space-y-3 pt-1">
+                {/* Jefatura que autoriza: solo visible y obligatorio si supera $5.000.000 */}
+                {superaMontoMaximo && (
                   <div>
                     <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
                       Jefatura que autoriza: *
@@ -1098,51 +1099,52 @@ export default function AprobacionesPage() {
                       ]}
                     />
                   </div>
+                )}
 
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                      Evidencia de la aprobación: *
-                    </label>
-                    {evidenciaFile ? (
-                      <div className="flex items-center justify-between p-2.5 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/50 rounded-xl text-xs">
-                        <div className="flex items-center gap-2 truncate min-w-0">
-                          <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
-                          <span className="font-semibold text-gray-900 dark:text-gray-100 truncate">
-                            {evidenciaFile.name}
-                          </span>
-                          <span className="text-[10px] text-gray-400 shrink-0">
-                            ({(evidenciaFile.size / 1024).toFixed(1)} KB)
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setEvidenciaFile(null)}
-                          className="p-1 text-gray-400 hover:text-red-500 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
-                          title="Quitar archivo"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex items-center justify-center gap-2 p-3 bg-gray-50 dark:bg-slate-800/60 border border-dashed border-gray-300 dark:border-white/20 hover:border-purple-500 dark:hover:border-purple-400 rounded-xl cursor-pointer transition-colors group">
-                        <Upload className="w-4 h-4 text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors" />
-                        <span className="text-xs text-gray-600 dark:text-gray-400 group-hover:text-purple-700 dark:group-hover:text-purple-300 font-medium">
-                          Cargar evidencia (PDF o imagen)
+                {/* Evidencia de la aprobación: Obligatorio si > $5M, Opcional si <= $5M */}
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                    {superaMontoMaximo ? 'Evidencia de la aprobación: *' : 'Evidencia de la aprobación (opcional):'}
+                  </label>
+                  {evidenciaFile ? (
+                    <div className="flex items-center justify-between p-2.5 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/50 rounded-xl text-xs">
+                      <div className="flex items-center gap-2 truncate min-w-0">
+                        <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                        <span className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                          {evidenciaFile.name}
                         </span>
-                        <input
-                          type="file"
-                          accept=".pdf,image/png,image/jpeg,image/jpg"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) setEvidenciaFile(file);
-                          }}
-                        />
-                      </label>
-                    )}
-                  </div>
+                        <span className="text-[10px] text-gray-400 shrink-0">
+                          ({(evidenciaFile.size / 1024).toFixed(1)} KB)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEvidenciaFile(null)}
+                        className="p-1 text-gray-400 hover:text-red-500 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                        title="Quitar archivo"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex items-center justify-center gap-2 p-3 bg-gray-50 dark:bg-slate-800/60 border border-dashed border-gray-300 dark:border-white/20 hover:border-purple-500 dark:hover:border-purple-400 rounded-xl cursor-pointer transition-colors group">
+                      <Upload className="w-4 h-4 text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors" />
+                      <span className="text-xs text-gray-600 dark:text-gray-400 group-hover:text-purple-700 dark:group-hover:text-purple-300 font-medium">
+                        Cargar evidencia (PDF o imagen)
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,image/png,image/jpeg,image/jpg"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) setEvidenciaFile(file);
+                        }}
+                      />
+                    </label>
+                  )}
                 </div>
-              )}
+              </div>
 
               {/* Botones de acción: Cancelar (rojo secundario con contorno y texto) y Sí, aceptar (verde) */}
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
