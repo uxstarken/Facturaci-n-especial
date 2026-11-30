@@ -40,6 +40,8 @@ import {
   Download,
   Upload,
   Paperclip,
+  FileClock,
+  AlertCircle,
 } from 'lucide-react';
 import { MOCK_PROFORMAS, MOCK_EXECUTIVES, MOCK_CLIENTS, MOCK_AUDIT } from '@/lib/mock-data';
 import { DashboardFiltersState, Proforma } from '@/lib/types';
@@ -52,7 +54,7 @@ import { CustomMultiSelect } from '@/components/ui/CustomMultiSelect';
 import { exportTableToPDF } from '@/lib/export-pdf';
 
 type DashboardTab = 'comercial' | 'ejecutivos' | 'analistas' | 'clientes';
-type JefeKpiFilterType = 'todos' | 'aprobadas' | 'revision' | 'rechazadas' | 'facturadas';
+type JefeKpiFilterType = 'todos' | 'aprobadas' | 'revision' | 'rechazadas' | 'facturadas' | 'pendientes_facturar';
 
 interface DashboardFiltersPanelProps {
   tab: 'comercial' | 'ejecutivos' | 'clientes';
@@ -827,6 +829,27 @@ export function JefeDashboard() {
     const fechaHora = new Date().toLocaleString('es-CL');
     const filename = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.pdf`;
 
+    const isPendientesFacturar = filenamePrefix.includes('pendientes_facturar');
+    const columns = isPendientesFacturar
+      ? [
+          { header: 'Nombre del Cliente', key: 'cliente', width: 2.8 },
+          { header: 'RUT', key: 'rut', width: 1.4 },
+          { header: 'Monto', key: 'montoFormatted', width: 1.6, align: 'right' as const },
+          { header: 'Observación', key: 'observacion', width: 3.5 },
+          { header: 'Período en que se entregó la OF', key: 'periodoOF', width: 2.2, align: 'center' as const },
+        ]
+      : [
+          { header: 'ID Proforma', key: 'id', width: 1.3 },
+          { header: 'Cliente / Razón Social', key: 'cliente', width: 2.5 },
+          { header: 'RUT', key: 'rut', width: 1.3 },
+          { header: 'Analista Responsable', key: 'ejecutivoNombre', width: 1.8 },
+          { header: 'Monto', key: 'montoFormatted', width: 1.4, align: 'right' as const },
+          { header: 'Versión', key: 'versionActual', width: 0.9, align: 'center' as const },
+          { header: 'Supervisión V°B°', key: 'estadoSupervision', width: 1.6, align: 'center' as const },
+          { header: 'Estado Comercial', key: 'estado', width: 1.8 },
+          { header: 'Fecha Emisión', key: 'fecha', width: 1.6 },
+        ];
+
     const ok = exportTableToPDF({
       filename,
       title: tableTitle,
@@ -845,17 +868,7 @@ export function JefeDashboard() {
             : 'TODOS',
         },
       ],
-      columns: [
-        { header: 'ID Proforma', key: 'id', width: 1.3 },
-        { header: 'Cliente / Razón Social', key: 'cliente', width: 2.5 },
-        { header: 'RUT', key: 'rut', width: 1.3 },
-        { header: 'Analista Responsable', key: 'ejecutivoNombre', width: 1.8 },
-        { header: 'Monto', key: 'montoFormatted', width: 1.4, align: 'right' },
-        { header: 'Versión', key: 'versionActual', width: 0.9, align: 'center' },
-        { header: 'Supervisión V°B°', key: 'estadoSupervision', width: 1.6, align: 'center' },
-        { header: 'Estado Comercial', key: 'estado', width: 1.8 },
-        { header: 'Fecha Emisión', key: 'fecha', width: 1.6 },
-      ],
+      columns,
       data: proformasToExport.map((p) => ({
         id: p.id,
         cliente: p.cliente,
@@ -866,6 +879,8 @@ export function JefeDashboard() {
         estadoSupervision: p.estadoSupervision === 'Pendiente_Autorizacion' ? 'Pendiente V°B°' : p.estadoSupervision || 'Al día',
         estado: p.estado,
         fecha: p.fecha,
+        observacion: p.observacionFacturacion || p.motivoRechazoPrincipal || 'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.',
+        periodoOF: p.periodoEntregaOF || 'Agosto 2026 (Quincena 1)',
       })),
     });
 
@@ -1276,6 +1291,9 @@ export function JefeDashboard() {
       if (kpiFilter === 'facturadas') {
         return p.estado === 'Facturado';
       }
+      if (kpiFilter === 'pendientes_facturar') {
+        return p.pendienteFacturacion === true || p.estado === 'Aprobada por Cliente';
+      }
       return true;
     });
   }, [kpiFilter, periodoFilteredProformas]);
@@ -1330,6 +1348,11 @@ export function JefeDashboard() {
     const pendientes = list.filter((p) => p.estado === 'Pendiente' || p.estado === 'Pendiente de validación').length;
     const enRevision = list.filter((p) => p.estado === 'Pendiente de validación' || p.estadoSupervision === 'Pendiente_Autorizacion').length;
     const facturadas = list.filter((p) => p.estado === 'Facturado').length;
+    const pendientesFacturarList = list.filter(
+      (p) => p.pendienteFacturacion === true || p.estado === 'Aprobada por Cliente'
+    );
+    const pendientesFacturar = pendientesFacturarList.length;
+    const montoPendientesFacturar = pendientesFacturarList.reduce((acc, curr) => acc + curr.monto, 0);
 
     const montoTotal = list.reduce((acc, curr) => acc + curr.monto, 0);
     const tasaAprobacion = ((aprobadas / total) * 100).toFixed(1);
@@ -1373,6 +1396,8 @@ export function JefeDashboard() {
       pendientes,
       enRevision,
       facturadas,
+      pendientesFacturar,
+      montoPendientesFacturar,
       tasaAprobacion,
       tasaRechazo,
       tiempoPromedioGeneracion: `${tiempoGen} días`,
@@ -1729,7 +1754,7 @@ export function JefeDashboard() {
       {activeTab === 'comercial' && (
         <div className="space-y-6">
           {/* 1. Tarjetas Principales de KPIs Interactivas */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3">
             {/* KPI 1: Totales */}
             <div
               role="button"
@@ -1887,7 +1912,46 @@ export function JefeDashboard() {
               </div>
             </div>
 
-            {/* KPI 5: Facturadas SAP */}
+            {/* KPI 5: Pendientes por Facturar */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setKpiFilter((prev) => (prev === 'pendientes_facturar' ? 'todos' : 'pendientes_facturar'))}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setKpiFilter((prev) => (prev === 'pendientes_facturar' ? 'todos' : 'pendientes_facturar')); }}
+              title={kpiFilter === 'pendientes_facturar' ? 'Haz clic para quitar filtro' : 'Haz clic para listar pendientes por facturar (OF entregadas)'}
+              className={`p-3.5 rounded-2xl border relative overflow-hidden group transition-all cursor-pointer select-none flex flex-col justify-between shadow-2xs ${kpiFilter === 'pendientes_facturar'
+                ? 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-600 ring-2 ring-sky-600/30 shadow-md'
+                : 'bg-white dark:bg-slate-900 border-purple-900/10 dark:border-white/10 hover:border-sky-300 dark:hover:border-sky-600/40 hover:shadow-sm'
+                }`}
+            >
+              <div className="flex items-start justify-between gap-1 mb-1">
+                <span className="text-xs font-bold text-gray-800 dark:text-gray-200 leading-tight">
+                  Pendientes por facturar
+                </span>
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 flex items-center justify-center ${kpiFilter === 'pendientes_facturar'
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'text-sky-700 dark:text-sky-400 bg-sky-100 dark:bg-sky-950/60'
+                  }`}>
+                  Por facturar
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5 my-2">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${kpiFilter === 'pendientes_facturar'
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'
+                  }`}>
+                  <FileClock className="w-5 h-5" />
+                </div>
+                <div className="text-2xl lg:text-3xl font-black text-sky-600 dark:text-sky-400 leading-none">
+                  {kpisComerciales.pendientesFacturar}
+                </div>
+              </div>
+              <div className="text-[11px] text-sky-700 dark:text-sky-400 font-bold leading-tight">
+                {formatCurrency(kpisComerciales.montoPendientesFacturar)}
+              </div>
+            </div>
+
+            {/* KPI 6: Facturadas SAP */}
             <div
               role="button"
               tabIndex={0}
@@ -1975,19 +2039,24 @@ export function JefeDashboard() {
                         ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
                         : kpiFilter === 'rechazadas'
                           ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
-                          : 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300'
+                          : kpiFilter === 'pendientes_facturar'
+                            ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300'
+                            : 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300'
                       }`}>
                       {kpiFilter === 'aprobadas' && '✅ Proformas Aprobadas / Facturadas'}
                       {kpiFilter === 'revision' && '⏳ Proformas Pendientes de Autorización V°B°'}
                       {kpiFilter === 'rechazadas' && '⚠️ Proformas en Rechazo / Derivadas a KAM'}
                       {kpiFilter === 'facturadas' && '📄 Proformas Facturadas en SAP'}
+                      {kpiFilter === 'pendientes_facturar' && '📋 Pendientes por Facturar (OF Entregadas)'}
                     </span>
                     <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
                       ({kpiFilteredProformas.length} proformas)
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.
+                    {kpiFilter === 'pendientes_facturar'
+                      ? 'Listado de proformas con orden de facturación (OF) entregada pendientes de emisión en SAP.'
+                      : 'Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1996,7 +2065,19 @@ export function JefeDashboard() {
                     onClick={() =>
                       handleExportarProformasPDF(
                         kpiFilteredProformas,
-                        `Proformas - ${kpiFilter === 'aprobadas' ? 'Aprobadas y Facturadas' : kpiFilter === 'revision' ? 'Pendientes de Autorización V°B°' : kpiFilter === 'rechazadas' ? 'En Rechazo o Derivadas a KAM' : kpiFilter === 'facturadas' ? 'Facturadas en SAP' : 'Reporte'}`,
+                        `Proformas - ${
+                          kpiFilter === 'aprobadas'
+                            ? 'Aprobadas y Facturadas'
+                            : kpiFilter === 'revision'
+                            ? 'Pendientes de Autorización V°B°'
+                            : kpiFilter === 'rechazadas'
+                            ? 'En Rechazo o Derivadas a KAM'
+                            : kpiFilter === 'facturadas'
+                            ? 'Facturadas en SAP'
+                            : kpiFilter === 'pendientes_facturar'
+                            ? 'Pendientes por Facturar'
+                            : 'Reporte'
+                        }`,
                         `Reporte_Proformas_${kpiFilter}`
                       )
                     }
@@ -2020,20 +2101,118 @@ export function JefeDashboard() {
               <div className="w-full overflow-x-auto">
                 <table className="w-full min-w-[850px] text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
-                      <th className="py-2.5 px-3">Proforma ID</th>
-                      <th className="py-2.5 px-2">Cliente / razón social</th>
-                      <th className="py-2.5 px-2">Analista</th>
-                      <th className="py-2.5 px-2 text-right">Monto</th>
-                      <th className="py-2.5 px-1 text-center">Versión</th>
-                      <th className="py-2.5 px-1 text-center">Estado comercial</th>
-                      <th className="py-2.5 px-3 text-right">Acciones</th>
-                    </tr>
+                    {kpiFilter === 'pendientes_facturar' ? (
+                      <tr className="bg-sky-50/70 dark:bg-sky-950/40 border-b border-sky-100 dark:border-white/5 text-[10px] font-bold text-gray-700 dark:text-gray-300">
+                        <th className="py-2.5 px-3">Nombre del cliente</th>
+                        <th className="py-2.5 px-3 text-right">Monto</th>
+                        <th className="py-2.5 px-3">Observación</th>
+                        <th className="py-2.5 px-3 text-center">Período en que se entregó la OF</th>
+                        <th className="py-2.5 px-3 text-right">Acciones</th>
+                      </tr>
+                    ) : (
+                      <tr className="bg-purple-50/60 dark:bg-purple-950/40 border-b border-purple-100 dark:border-white/5 text-[10px] font-bold text-gray-600 dark:text-gray-400">
+                        <th className="py-2.5 px-3">Proforma ID</th>
+                        <th className="py-2.5 px-2">Cliente / razón social</th>
+                        <th className="py-2.5 px-2">Analista</th>
+                        <th className="py-2.5 px-2 text-right">Monto</th>
+                        <th className="py-2.5 px-1 text-center">Versión</th>
+                        <th className="py-2.5 px-1 text-center">Estado comercial</th>
+                        <th className="py-2.5 px-3 text-right">Acciones</th>
+                      </tr>
+                    )}
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
                     {paginatedKpiProformas.map((p) => {
                       const isExpanded = expandedRowIds.has(p.id);
                       const isPendingVb = p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación';
+
+                      if (kpiFilter === 'pendientes_facturar') {
+                        return (
+                          <React.Fragment key={p.id}>
+                            <tr
+                              id={`row-${p.id}`}
+                              className={cn(
+                                "transition-colors",
+                                isExpanded
+                                  ? "bg-sky-100/75 dark:bg-sky-950/60"
+                                  : "hover:bg-sky-50/40 dark:hover:bg-sky-950/20"
+                              )}
+                            >
+                              {/* 1. Nombre del cliente */}
+                              <td className={cn("py-3 px-3", isExpanded && "border-l-4 border-l-sky-600 border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
+                                <div className="font-bold text-gray-900 dark:text-white leading-tight">
+                                  {p.cliente}
+                                </div>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className="text-[10px] text-gray-500 font-mono">RUT: {p.rut}</span>
+                                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-mono font-semibold">
+                                    {p.id}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* 2. Monto */}
+                              <td className={cn("py-3 px-3 text-right font-mono font-black text-gray-900 dark:text-white text-sm", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
+                                {p.montoFormatted || formatCurrency(p.monto)}
+                              </td>
+
+                              {/* 3. Observación */}
+                              <td className={cn("py-3 px-3 max-w-md", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
+                                <div className="flex items-start gap-1.5 text-xs text-gray-700 dark:text-gray-300">
+                                  <AlertCircle className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                                  <span className="leading-relaxed">
+                                    {p.observacionFacturacion ||
+                                      p.motivoRechazoPrincipal ||
+                                      'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.'}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* 4. Período en que se entregó la OF */}
+                              <td className={cn("py-3 px-3 text-center whitespace-nowrap", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 shadow-2xs">
+                                  <Calendar className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+                                  {p.periodoEntregaOF || 'Agosto 2026 (Quincena 1)'}
+                                </span>
+                              </td>
+
+                              {/* 5. Acciones */}
+                              <td className={cn("py-3 px-3 text-right", isExpanded && "border-r-2 border-r-sky-300 dark:border-r-sky-700/50 border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
+                                <div className="flex items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDescargarProforma(p)}
+                                    className="p-1.5 rounded-lg border border-sky-200/80 dark:border-sky-800/60 bg-sky-100/80 hover:bg-sky-600 dark:bg-sky-950/60 dark:hover:bg-sky-600 text-sky-700 hover:text-white dark:text-sky-300 dark:hover:text-white transition-all cursor-pointer shadow-2xs group"
+                                    title="Descargar proforma / OF (PDF / Excel)"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleRowExpanded(p.id)}
+                                    className={cn(
+                                      'p-1.5 rounded-lg border transition-all cursor-pointer shadow-2xs',
+                                      isExpanded
+                                        ? 'bg-sky-100 dark:bg-sky-900/60 border-sky-300 text-sky-700 dark:text-sky-200'
+                                        : 'border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-500 hover:text-gray-800 dark:hover:text-white'
+                                    )}
+                                    title={isExpanded ? 'Ocultar información detallada' : 'Ver detalle ampliado de la proforma'}
+                                  >
+                                    <ChevronDown
+                                      className={cn(
+                                        'w-3.5 h-3.5 transition-transform duration-200',
+                                        isExpanded && 'rotate-180 text-sky-700 dark:text-sky-200'
+                                      )}
+                                    />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                            {isExpanded && renderExpandedDetails(p, 5)}
+                          </React.Fragment>
+                        );
+                      }
+
                       return (
                         <React.Fragment key={p.id}>
                           <tr

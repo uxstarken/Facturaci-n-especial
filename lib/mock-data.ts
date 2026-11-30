@@ -158,6 +158,8 @@ export const MOCK_PROFORMAS: Proforma[] = [
     alertasElaboracion: ['3 ítems presentan recargo por zona extrema sin confirmación de orden de compra'],
     tiempoGeneracionDias: 1,
     tiempoAprobacionDias: 2,
+    periodoEntregaOF: 'Agosto 2026 (Semana 34)',
+    observacionFacturacion: 'OF generada con recálculo de factor volumétrico estándar. En revisión de jefatura para autorización.',
     respaldoCorreo: 'correo_rechazo_retail_logistics.png',
     historialVersiones: [
       {
@@ -291,6 +293,8 @@ export const MOCK_PROFORMAS: Proforma[] = [
     ],
     tiempoGeneracionDias: 2,
     tiempoAprobacionDias: 1,
+    periodoEntregaOF: 'Julio 2025 (Quincena 2)',
+    observacionFacturacion: 'OF entregada con ajuste de tarifario según anexo comercial 2025-C2.',
     respaldoCorreo: 'correo_rechazo_distribuidora_sur.png',
     historialVersiones: [
       {
@@ -358,6 +362,8 @@ export const MOCK_PROFORMAS: Proforma[] = [
     alertasElaboracion: ['Cliente acumula 3 rechazos consecutivos. Requiere intervención de Gerencia KAM.'],
     tiempoGeneracionDias: 3,
     tiempoAprobacionDias: 5,
+    periodoEntregaOF: 'Julio 2025 (Quincena 2)',
+    observacionFacturacion: 'OF retenida por 3 rechazos consecutivos; derivada a gerencia KAM.',
     respaldoCorreo: 'correo_tercer_rechazo_megastore.png',
     historialVersiones: [
       {
@@ -431,6 +437,9 @@ export const MOCK_PROFORMAS: Proforma[] = [
     conteoRechazos: 0,
     tiempoGeneracionDias: 1,
     tiempoAprobacionDias: 1,
+    periodoEntregaOF: 'Agosto 2026 (Quincena 1)',
+    observacionFacturacion: 'Aprobada por cliente vía correo. OF entregada a Finanzas; en espera de número HES / ingreso a SAP.',
+    pendienteFacturacion: true,
     respaldoCorreo: 'correo_aprobacion_logistica_pacifico.png',
     historialVersiones: [
       {
@@ -472,6 +481,9 @@ export const MOCK_PROFORMAS: Proforma[] = [
     conteoRechazos: 0,
     tiempoGeneracionDias: 1,
     tiempoAprobacionDias: 0,
+    periodoEntregaOF: 'Agosto 2026 (Semana 34)',
+    observacionFacturacion: 'OF emitida con respaldo de orden de compra conforme. Pendiente de proceso de facturación en lote SAP.',
+    pendienteFacturacion: true,
     historialVersiones: [
       {
         version: 'v1',
@@ -509,6 +521,9 @@ export const MOCK_PROFORMAS: Proforma[] = [
     conteoRechazos: 0,
     tiempoGeneracionDias: 2,
     tiempoAprobacionDias: 0,
+    periodoEntregaOF: 'Julio 2026 (Quincena 2)',
+    observacionFacturacion: 'OF despachada a contabilidad. En espera de validación de orden de compra por parte de tesorería del cliente.',
+    pendienteFacturacion: true,
     historialVersiones: [
       {
         version: 'v1',
@@ -594,6 +609,8 @@ export const MOCK_PROFORMAS: Proforma[] = [
     ],
     tiempoGeneracionDias: 1,
     tiempoAprobacionDias: 1,
+    periodoEntregaOF: 'Agosto 2026 (Semana 35)',
+    observacionFacturacion: 'Proforma V2. OF preliminar entregada con peso volumétrico disputado pendiente de V°B°.',
     respaldoCorreo: 'correo_rechazo_falabella_v1.png',
     historialVersiones: [
       {

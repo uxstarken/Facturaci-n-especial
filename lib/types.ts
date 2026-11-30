@@ -106,6 +106,11 @@ export interface Proforma {
   tiempoGeneracionDias?: number;
   tiempoAprobacionDias?: number;
 
+  // Campos Facturación & OF (Pendientes por Facturar)
+  periodoEntregaOF?: string;
+  observacionFacturacion?: string;
+  pendienteFacturacion?: boolean;
+
   // Campos Pricing & Tarifas
   servicio?: string;
   tipoCliente?: string;
