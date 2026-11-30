@@ -303,7 +303,7 @@ export interface DashboardFiltersState {
   clienteId: string;
   rut: string;
   cuentaCorriente: string;
-  estadoProforma: string;
+  estadoProforma: string | string[];
   version: string;
   resultadoAprobacion: string;
   motivoRechazo: string;

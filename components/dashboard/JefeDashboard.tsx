@@ -48,6 +48,7 @@ import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
 import { Tooltip } from '@/components/ui/tooltip';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { CustomMultiSelect } from '@/components/ui/CustomMultiSelect';
 import { exportTableToPDF } from '@/lib/export-pdf';
 
 type DashboardTab = 'comercial' | 'ejecutivos' | 'analistas' | 'clientes';
@@ -171,14 +172,36 @@ function DashboardFiltersPanel({
               </button>
             </span>
           )}
-          {tab === 'comercial' && filters.estadoProforma !== 'todos' && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
-              Estado: {filters.estadoProforma}
-              <button type="button" onClick={() => setFilters(p => ({ ...p, estadoProforma: 'todos' }))} className="hover:text-purple-950 cursor-pointer">
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          )}
+          {tab === 'comercial' && (() => {
+            const estados = Array.isArray(filters.estadoProforma)
+              ? filters.estadoProforma.filter((e) => e !== 'todos' && e !== '')
+              : filters.estadoProforma && filters.estadoProforma !== 'todos'
+              ? [filters.estadoProforma]
+              : [];
+            return estados.map((est) => (
+              <span
+                key={est}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300"
+              >
+                Estado: {est}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFilters((p) => ({
+                      ...p,
+                      estadoProforma: Array.isArray(p.estadoProforma)
+                        ? p.estadoProforma.filter((e) => e !== est)
+                        : [],
+                    }))
+                  }
+                  className="hover:text-purple-950 cursor-pointer"
+                  title={`Quitar filtro ${est}`}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            ));
+          })()}
           {tab === 'comercial' && filters.version !== 'todos' && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
               Versión: {filters.version}
@@ -274,18 +297,26 @@ function DashboardFiltersPanel({
                     <FileText className="w-3 h-3 text-purple-600" />
                     <span>Estado proforma</span>
                   </label>
-                  <CustomSelect
-                    value={filters.estadoProforma}
-                    onChange={(val) => setFilters((prev) => ({ ...prev, estadoProforma: val }))}
-                    placeholder=""
+                  <CustomMultiSelect
+                    value={
+                      Array.isArray(filters.estadoProforma)
+                        ? filters.estadoProforma
+                        : filters.estadoProforma && filters.estadoProforma !== 'todos'
+                        ? [filters.estadoProforma]
+                        : []
+                    }
+                    onChange={(vals) => setFilters((prev) => ({ ...prev, estadoProforma: vals }))}
+                    placeholder="Todos los estados"
+                    allOptionLabel="Todos los estados"
                     options={[
-                      { value: 'todos', label: 'Todos los estados' },
                       { value: 'Pendiente', label: 'Pendiente' },
-                      { value: 'Pendiente de validación', label: 'Pendiente de validación V°B°' },
+                      { value: 'Pendiente de validación', label: 'Pendiente de validación' },
                       { value: 'Aprobada por Cliente', label: 'Aprobada por cliente' },
                       { value: 'Facturado', label: 'Facturado' },
                       { value: 'Rechazada v1', label: 'Rechazada v1' },
                       { value: 'Derivada a KAM', label: 'Derivada a KAM' },
+                      { value: 'Rechazada', label: 'Rechazada' },
+                      { value: 'Tarifas Corregidas por Pricing', label: 'Tarifas corregidas por Pricing' },
                     ]}
                   />
                 </div>
@@ -805,6 +836,14 @@ export function JefeDashboard() {
         { label: 'Usuario', value: user?.name || 'Carlos Muñoz (Jefatura)' },
         { label: 'Total registros', value: `${proformasToExport.length} proformas` },
         { label: 'Período', value: filters.periodo ? filters.periodo.toUpperCase() : 'TODOS' },
+        {
+          label: 'Estado(s)',
+          value: Array.isArray(filters.estadoProforma)
+            ? (filters.estadoProforma.filter((e) => e !== 'todos' && e !== '').join(', ') || 'TODOS')
+            : filters.estadoProforma && filters.estadoProforma !== 'todos'
+            ? filters.estadoProforma
+            : 'TODOS',
+        },
       ],
       columns: [
         { header: 'ID Proforma', key: 'id', width: 1.3 },
@@ -1147,7 +1186,7 @@ export function JefeDashboard() {
     clienteId: 'todos',
     rut: '',
     cuentaCorriente: '',
-    estadoProforma: 'todos',
+    estadoProforma: [],
     version: 'todos',
     resultadoAprobacion: 'todos',
     motivoRechazo: 'todos',
@@ -1164,7 +1203,10 @@ export function JefeDashboard() {
     }
     if (filters.clienteId && filters.clienteId !== 'todos') count++;
     if (activeTab === 'comercial') {
-      if (filters.estadoProforma !== 'todos') count++;
+      const hasEstado = Array.isArray(filters.estadoProforma)
+        ? filters.estadoProforma.filter((e) => e !== 'todos' && e !== '').length > 0
+        : filters.estadoProforma && filters.estadoProforma !== 'todos';
+      if (hasEstado) count++;
       if (filters.version !== 'todos') count++;
       if (filters.motivoRechazo !== 'todos') count++;
       if (searchTerm.trim() !== '') count++;
@@ -1242,7 +1284,12 @@ export function JefeDashboard() {
   const dynamicFilteredProformas = useMemo(() => {
     return periodoFilteredProformas.filter((p) => {
       if (filters.ejecutivoId !== 'todos' && p.ejecutivoId !== filters.ejecutivoId) return false;
-      if (filters.estadoProforma !== 'todos' && p.estado !== filters.estadoProforma) return false;
+      if (Array.isArray(filters.estadoProforma)) {
+        const activeEstados = filters.estadoProforma.filter((e) => e !== 'todos' && e !== '');
+        if (activeEstados.length > 0 && !activeEstados.includes(p.estado)) return false;
+      } else if (filters.estadoProforma && filters.estadoProforma !== 'todos') {
+        if (p.estado !== filters.estadoProforma) return false;
+      }
       if (filters.version !== 'todos' && p.versionActual !== filters.version) return false;
       if (filters.motivoRechazo !== 'todos') {
         if (filters.motivoRechazo === 'Diferencia en medidas / medidas de SKUs' || filters.motivoRechazo === 'Diferencia en medidas') {
@@ -1615,7 +1662,7 @@ export function JefeDashboard() {
       clienteId: 'todos',
       rut: '',
       cuentaCorriente: '',
-      estadoProforma: 'todos',
+      estadoProforma: [],
       version: 'todos',
       resultadoAprobacion: 'todos',
       motivoRechazo: 'todos',
