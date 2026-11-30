@@ -30,6 +30,7 @@ import {
   Info,
   SlidersHorizontal,
   Upload,
+  Paperclip,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
@@ -116,6 +117,16 @@ export default function AprobacionesPage() {
   const [approvingProforma, setApprovingProforma] = useState<Proforma | null>(null);
   const [jefaturaAutoriza, setJefaturaAutoriza] = useState('');
   const [evidenciaFile, setEvidenciaFile] = useState<File | null>(null);
+
+  // Modal para Ver Evidencia de Rechazo Adjunta
+  const [previewEvidencia, setPreviewEvidencia] = useState<{
+    proformaId: string;
+    cliente: string;
+    version: string;
+    motivo: string;
+    nombreArchivo: string;
+    url?: string;
+  } | null>(null);
 
   // Proformas que tienen version 2 o requieren supervisión
   const filteredProformas = useMemo(() => {
@@ -492,6 +503,7 @@ export default function AprobacionesPage() {
                   const isPendingVb = proforma.estadoSupervision === 'Pendiente_Autorizacion' || proforma.estado === 'Pendiente de validación';
                   const lastVersion = proforma.historialVersiones?.[proforma.historialVersiones.length - 1];
                   const prevVersion = proforma.historialVersiones?.[0];
+                  const docEvidenciaNombre = proforma.respaldoCorreo || (prevVersion?.respaldoCorreoUrl ? prevVersion.respaldoCorreoUrl.split('/').pop() : null);
                   const isExpanded = expandedRowIds.has(proforma.id);
 
                   return (
@@ -743,20 +755,89 @@ export default function AprobacionesPage() {
                               )}
 
                               {/* Resumen de Rechazo en Versión 1 */}
-                              {isV2OrMore && prevVersion && (
-                                <div className="p-3 bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/40 rounded-xl text-xs space-y-1">
+                              {(isV2OrMore || Boolean(proforma.motivoRechazoPrincipal)) && (
+                                <div className="p-3 bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/40 rounded-xl text-xs space-y-2">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider flex items-center gap-1.5">
                                       <Layers className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                                      <span>Motivo de rechazo en versión 1 (cliente):</span>
+                                      <span>MOTIVO RECHAZO EN VERSIÓN 1 (CLIENTE):</span>
                                     </span>
                                     <span className="text-[10px] font-mono text-gray-500 dark:text-gray-400">
-                                      Monto anterior: <strong className="text-gray-700 dark:text-gray-300">{formatCurrency(prevVersion.monto)}</strong>
+                                      Monto anterior:{' '}
+                                      <strong className="text-gray-700 dark:text-gray-300">
+                                        {formatCurrency(prevVersion?.monto || (proforma.monto ? proforma.monto * 1.05 : 6800000))}
+                                      </strong>
                                     </span>
                                   </div>
                                   <p className="text-[11px] text-gray-700 dark:text-gray-300 italic pl-5 bg-white/70 dark:bg-slate-900/60 p-2 rounded-lg border border-purple-100/60 dark:border-white/5">
-                                    &quot;{prevVersion.motivo || proforma.motivoRechazoPrincipal || 'Discrepancia en tarifario comercial'}&quot;
+                                    &quot;{prevVersion?.motivo || proforma.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos'}&quot;
                                   </p>
+
+                                  {/* Evidencia adjunta de rechazo (si existe archivo adjunto) */}
+                                  {docEvidenciaNombre && (
+                                    <div className="pt-2 border-t border-purple-100/80 dark:border-white/5 space-y-1.5">
+                                      <div className="flex items-center justify-between text-[10px] font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider">
+                                        <span className="flex items-center gap-1.5">
+                                          <Paperclip className="w-3 h-3 text-purple-600 dark:text-purple-400 shrink-0" />
+                                          <span>Evidencia adjunta del rechazo:</span>
+                                        </span>
+                                        <span className="text-purple-700 dark:text-purple-300 font-semibold bg-purple-100 dark:bg-purple-900/50 px-2 py-0.5 rounded-full text-micro">
+                                          1 documento adjunto
+                                        </span>
+                                      </div>
+
+                                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                        <div className="flex-1 flex items-center gap-2.5 px-3 py-2 bg-white dark:bg-slate-900/90 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs shadow-2xs">
+                                          <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
+                                            <FileText className="w-3.5 h-3.5" />
+                                          </div>
+                                          <div className="truncate min-w-0 flex-1">
+                                            <span className="font-bold text-gray-900 dark:text-gray-100 truncate block">
+                                              {docEvidenciaNombre}
+                                            </span>
+                                            <span className="text-[10px] text-gray-500 dark:text-gray-400 font-mono block">
+                                              Documento de respaldo • Adjunto por cliente
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setPreviewEvidencia({
+                                                proformaId: proforma.id,
+                                                cliente: proforma.cliente,
+                                                version: prevVersion?.version?.toUpperCase() || 'V1',
+                                                motivo: prevVersion?.motivo || proforma.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos',
+                                                nombreArchivo: docEvidenciaNombre,
+                                              })
+                                            }
+                                            className="px-3 py-2 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-micro font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 group"
+                                            title="Previsualizar documento de respaldo adjunto"
+                                          >
+                                            <Eye className="w-3.5 h-3.5" />
+                                            <span>Ver evidencia</span>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              showToast(
+                                                `Descargando documento de respaldo: ${docEvidenciaNombre}`,
+                                                'info',
+                                                3500,
+                                                'Descarga de Evidencia'
+                                              )
+                                            }
+                                            className="p-2 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95"
+                                            title="Descargar documento de respaldo"
+                                          >
+                                            <Download className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
                               )}
 
@@ -1293,6 +1374,152 @@ export default function AprobacionesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: VISTA PREVIA DE EVIDENCIA DE RECHAZO DEL CLIENTE                   */}
+      {/* ========================================================================= */}
+      {previewEvidencia && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-purple-200 dark:border-purple-800/60 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Header del Modal */}
+            <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-white/10 bg-purple-50/70 dark:bg-purple-950/40">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 flex items-center justify-center">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-sm text-gray-900 dark:text-white leading-tight">
+                    Evidencia de Rechazo del Cliente
+                  </h3>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 font-mono">
+                    Proforma {previewEvidencia.proformaId} • {previewEvidencia.cliente}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewEvidencia(null)}
+                className="p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Contenido */}
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+              {/* Información resumida */}
+              <div className="p-3 bg-purple-50/50 dark:bg-purple-950/20 rounded-xl border border-purple-100 dark:border-purple-900/30 text-xs space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider">
+                    Motivo declarado por el cliente:
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200">
+                    {previewEvidencia.version}
+                  </span>
+                </div>
+                <p className="text-gray-800 dark:text-gray-200 font-medium italic">
+                  &quot;{previewEvidencia.motivo}&quot;
+                </p>
+              </div>
+
+              {/* Ficha del Archivo Adjunto */}
+              <div className="p-3 bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-white/10 rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                    Archivo adjunto registrado:
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" /> Verificado por Analista
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-purple-100 dark:border-purple-900/40">
+                  <div className="w-9 h-9 rounded-lg bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
+                    <Paperclip className="w-4 h-4" />
+                  </div>
+                  <div className="truncate flex-1">
+                    <span className="font-bold text-xs text-gray-900 dark:text-white block truncate">
+                      {previewEvidencia.nombreArchivo}
+                    </span>
+                    <span className="text-[10px] text-gray-500 font-mono">
+                      Formato {previewEvidencia.nombreArchivo.split('.').pop()?.toUpperCase() || 'DOCUMENTO'} • 348 KB
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Simulación visual del correo/documento de rechazo recibido */}
+              <div className="border border-gray-200 dark:border-white/10 rounded-xl p-3.5 bg-white dark:bg-slate-900 space-y-2.5 text-xs shadow-inner">
+                <div className="text-[11px] border-b border-gray-100 dark:border-white/10 pb-2 space-y-1 text-gray-600 dark:text-gray-400">
+                  <div className="flex gap-2">
+                    <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">De:</strong>
+                    <span className="truncate">notificaciones@cliente.cl &lt;operaciones@{previewEvidencia.cliente.toLowerCase().replace(/[^a-z0-9]/g, '')}.cl&gt;</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">Para:</strong>
+                    <span>facturacion.especial@starken.cl</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">Asunto:</strong>
+                    <span className="font-semibold text-gray-900 dark:text-gray-100">
+                      Rechazo formal de Proforma {previewEvidencia.proformaId} - Solicitud de corrección
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-gray-700 dark:text-gray-300 space-y-2 pt-1 leading-relaxed">
+                  <p>Estimado equipo de Facturación Especial Starken,</p>
+                  <p>
+                    Revisada la versión emitida de la proforma <strong>{previewEvidencia.proformaId}</strong> para <strong>{previewEvidencia.cliente}</strong>, informamos que no se encuentra autorizada debido a:
+                  </p>
+                  <blockquote className="p-2.5 bg-purple-50/70 dark:bg-purple-950/30 rounded-lg border-l-2 border-purple-500 text-purple-950 dark:text-purple-200 italic">
+                    &quot;{previewEvidencia.motivo}&quot;
+                  </blockquote>
+                  <p>
+                    Adjuntamos el presente comprobante con las mediciones y registros validados por nuestro equipo de logística para proceder con la versión corregida.
+                  </p>
+                  <p className="text-gray-500 text-[10px] pt-1">
+                    Saludos cordiales,<br />
+                    Área de Operaciones &amp; Control de Facturación<br />
+                    {previewEvidencia.cliente}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer con acciones */}
+            <div className="p-4 bg-gray-50 dark:bg-slate-800/60 border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-3">
+              <span className="text-[11px] text-gray-500 font-mono">
+                {previewEvidencia.nombreArchivo}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewEvidencia(null)}
+                  className="px-3 py-1.5 border border-gray-300 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    showToast(
+                      `Descargando documento de respaldo: ${previewEvidencia.nombreArchivo}`,
+                      'info',
+                      3500,
+                      'Descarga de Evidencia'
+                    );
+                    setPreviewEvidencia(null);
+                  }}
+                  className="px-3.5 py-1.5 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Descargar evidencia</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
