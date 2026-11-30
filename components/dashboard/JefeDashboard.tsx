@@ -2218,11 +2218,6 @@ export function JefeDashboard() {
                     </Tooltip>
                   </th>
                   <th className="py-2.5 px-2 text-center">
-                    <Tooltip content="Proformas convertidas exitosamente a facturación oficial">
-                      <span className="text-purple-700 dark:text-purple-300 font-extrabold underline decoration-dotted">Conv.</span>
-                    </Tooltip>
-                  </th>
-                  <th className="py-2.5 px-2 text-center">
                     <Tooltip content="Tasa de aprobación porcentual">
                       <span>% Aprob.</span>
                     </Tooltip>
@@ -2257,7 +2252,7 @@ export function JefeDashboard() {
               <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
                 {filteredEjecutivosData.length === 0 ? (
                   <tr>
-                    <td colSpan={14} className="py-8 text-center text-gray-500 dark:text-gray-400 font-medium">
+                    <td colSpan={13} className="py-8 text-center text-gray-500 dark:text-gray-400 font-medium">
                       No se encontraron analistas con los filtros seleccionados.
                     </td>
                   </tr>
@@ -2304,11 +2299,6 @@ export function JefeDashboard() {
                       {/* Expiradas */}
                       <td className="py-3 px-2 text-center text-gray-500 dark:text-gray-400 font-medium">
                         {exe.proformasExpiradas}
-                      </td>
-
-                      {/* Convertidas */}
-                      <td className="py-3 px-2 text-center font-bold text-purple-700 dark:text-purple-300">
-                        {exe.proformasConvertidas}
                       </td>
 
                       {/* Tasa Aprobación */}
