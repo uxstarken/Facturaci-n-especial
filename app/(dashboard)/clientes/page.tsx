@@ -32,12 +32,13 @@ import {
   Phone,
   Mail,
   SlidersHorizontal,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
 import { MOCK_CLIENTS, MOCK_EXECUTIVES, MOCK_AUDIT } from '@/lib/mock-data';
 import { Client, Executive, HistorialModificacionCliente, EstadoCliente } from '@/lib/types';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, cn } from '@/lib/utils';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { CustomDatePicker } from '@/components/ui/CustomDatePicker';
 
@@ -89,6 +90,7 @@ export default function ClientesPage() {
 
   // Modal / Drawer de Ficha 360° del cliente
   const [selectedClientDetail, setSelectedClientDetail] = useState<Client | null>(null);
+  const [fichaView, setFichaView] = useState<'detalle' | 'reasignar' | 'cuenta'>('detalle');
 
   // Modal para Asignar / Reasignar Ejecutivo
   const [reassignModalClient, setReassignModalClient] = useState<Client | null>(null);
@@ -187,14 +189,15 @@ export default function ClientesPage() {
   // Manejador de asignación / reasignación
   const handleConfirmAssignment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reassignModalClient || !targetExecutiveId || !assignmentStartDate || isStartDateBeforeToday) return;
+    const clientToAssign = reassignModalClient || selectedClientDetail;
+    if (!clientToAssign || !targetExecutiveId || !assignmentStartDate || isStartDateBeforeToday) return;
     if (!isIndefinitePeriod && (!assignmentEndDate || isEndDateInvalid)) return;
 
     const targetExe = executives.find((exe) => exe.id === targetExecutiveId);
     if (!targetExe) return;
 
-    const previousExeName = reassignModalClient.ejecutivoNombre || 'Sin analista asignado';
-    const clientName = reassignModalClient.razonSocial;
+    const previousExeName = clientToAssign.ejecutivoNombre || 'Sin analista asignado';
+    const clientName = clientToAssign.razonSocial;
     const nowStr = new Date().toLocaleString('es-CL');
 
     const detalleModificacion = !isIndefinitePeriod && assignmentEndDate
@@ -214,7 +217,7 @@ export default function ClientesPage() {
     // Actualizar clientes
     setClients((prev) =>
       prev.map((c) => {
-        if (c.id === reassignModalClient.id) {
+        if (c.id === clientToAssign.id) {
           const updated = {
             ...c,
             ejecutivoId: targetExe.id,
@@ -237,7 +240,7 @@ export default function ClientesPage() {
         if (exe.id === targetExecutiveId) {
           return { ...exe, clientesAsignadosCount: exe.clientesAsignadosCount + 1 };
         }
-        if (reassignModalClient.ejecutivoId && exe.id === reassignModalClient.ejecutivoId) {
+        if (clientToAssign.ejecutivoId && exe.id === clientToAssign.ejecutivoId) {
           return { ...exe, clientesAsignadosCount: Math.max(0, exe.clientesAsignadosCount - 1) };
         }
         return exe;
@@ -252,8 +255,8 @@ export default function ClientesPage() {
       usuario: user?.name || 'Carlos Muñoz',
       rol: 'Jefatura',
       accion: 'Reasignación de Ejecutivo',
-      recurso: reassignModalClient.id,
-      objetoAfectado: `${clientName} (${reassignModalClient.rut})`,
+      recurso: clientToAssign.id,
+      objetoAfectado: `${clientName} (${clientToAssign.rut})`,
       estadoAnterior: `Analista: ${previousExeName}`,
       estadoNuevo: `Analista: ${targetExe.nombre}`,
       motivoObservaciones: detalleModificacion,
@@ -272,20 +275,22 @@ export default function ClientesPage() {
     setAssignmentStartDate('');
     setIsIndefinitePeriod(false);
     setAssignmentEndDate('');
+    setFichaView('detalle');
   };
 
   // Manejador de cambio de cuenta corriente activa
   const handleConfirmAccountChange = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!accountModalClient || !selectedAccountId) return;
+    const clientToChange = accountModalClient || selectedClientDetail;
+    if (!clientToChange || !selectedAccountId) return;
 
-    const availableAccounts = accountModalClient.cuentasCorrientes || [accountModalClient.cuentaCorriente];
+    const availableAccounts = clientToChange.cuentasCorrientes || [clientToChange.cuentaCorriente];
     const newAccount = availableAccounts.find((a) => a.id === selectedAccountId);
     if (!newAccount) return;
 
-    const previousAccountNum = accountModalClient.cuentaCorriente.numero;
-    const previousBank = accountModalClient.cuentaCorriente.banco;
-    const clientName = accountModalClient.razonSocial;
+    const previousAccountNum = clientToChange.cuentaCorriente.numero;
+    const previousBank = clientToChange.cuentaCorriente.banco;
+    const clientName = clientToChange.razonSocial;
     const nowStr = new Date().toLocaleString('es-CL');
 
     const nuevaModificacion: HistorialModificacionCliente = {
@@ -300,7 +305,7 @@ export default function ClientesPage() {
 
     setClients((prev) =>
       prev.map((c) => {
-        if (c.id === accountModalClient.id) {
+        if (c.id === clientToChange.id) {
           const updated = {
             ...c,
             cuentaCorriente: newAccount,
@@ -322,8 +327,8 @@ export default function ClientesPage() {
       usuario: user?.name || 'Carlos Muñoz',
       rol: 'Jefatura',
       accion: 'Modificación de cliente',
-      recurso: accountModalClient.id,
-      objetoAfectado: `${clientName} (${accountModalClient.rut})`,
+      recurso: clientToChange.id,
+      objetoAfectado: `${clientName} (${clientToChange.rut})`,
       estadoAnterior: `Cuenta: ${previousAccountNum} (${previousBank})`,
       estadoNuevo: `Cuenta: ${newAccount.numero} (${newAccount.banco})`,
       motivoObservaciones: accountChangeReason || 'Cambio de cuenta corriente activa desde panel.',
@@ -340,6 +345,7 @@ export default function ClientesPage() {
     setAccountModalClient(null);
     setSelectedAccountId('');
     setAccountChangeReason('');
+    setFichaView('detalle');
   };
 
   return (
@@ -580,7 +586,10 @@ export default function ClientesPage() {
                       <td className="py-3.5 px-2 text-center">
                         <button
                           type="button"
-                          onClick={() => setSelectedClientDetail(client)}
+                          onClick={() => {
+                            setSelectedClientDetail(client);
+                            setFichaView('detalle');
+                          }}
                           className="p-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/80 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60 hover:shadow-xs transition-all cursor-pointer inline-flex items-center justify-center shadow-2xs"
                           title="Ver ficha 360° del cliente"
                         >
@@ -671,7 +680,7 @@ export default function ClientesPage() {
       {/* ========================================================================= */}
       {/* MODAL 1: ASIGNAR / REASIGNAR EJECUTIVO (Punto 1 Requerimiento Jira)        */}
       {/* ========================================================================= */}
-      {reassignModalClient && (
+      {!selectedClientDetail && reassignModalClient && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-white/10 p-5 max-w-xl w-full max-h-[95vh] overflow-y-auto shadow-2xl space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 pb-2.5">
@@ -840,262 +849,617 @@ export default function ClientesPage() {
       {/* ========================================================================= */}
       {selectedClientDetail && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-white/10 max-w-4xl w-full max-h-[95vh] overflow-y-auto shadow-2xl p-5 space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
-            {/* Encabezado Ficha 360 */}
-            <div className="flex items-start justify-between gap-4 border-b border-gray-100 dark:border-white/10 pb-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white font-extrabold text-base flex items-center justify-center shadow-sm">
-                  {selectedClientDetail.nombreFantasia.slice(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                      {selectedClientDetail.razonSocial}
-                    </h2>
-                    {renderEstadoBadge(selectedClientDetail.estado, selectedClientDetail.mesesInactivo)}
+          <div
+            className={cn(
+              'bg-white dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-white/10 w-full max-h-[95vh] overflow-y-auto shadow-2xl p-5 space-y-3.5 animate-in fade-in zoom-in-95 duration-200 transition-all',
+              fichaView === 'detalle' ? 'max-w-4xl' : 'max-w-xl'
+            )}
+          >
+            {/* VISTA 1: DETALLE PRINCIPAL (FICHA 360) */}
+            {fichaView === 'detalle' && (
+              <>
+                {/* Encabezado Ficha 360 */}
+                <div className="flex items-start justify-between gap-4 border-b border-gray-100 dark:border-white/10 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white font-extrabold text-base flex items-center justify-center shadow-sm">
+                      {selectedClientDetail.nombreFantasia.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                          {selectedClientDetail.razonSocial}
+                        </h2>
+                        {renderEstadoBadge(selectedClientDetail.estado, selectedClientDetail.mesesInactivo)}
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+                        RUT: {selectedClientDetail.rut} • {selectedClientDetail.giro}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
-                    RUT: {selectedClientDetail.rut} • {selectedClientDetail.giro}
-                  </p>
-                </div>
-              </div>
 
-              <button
-                onClick={() => setSelectedClientDetail(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Grid 3 Columnas: Info General, Cuenta Corriente, Ejecutivo */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {/* Columna 1: Contacto Principal */}
-              <div className="p-3 bg-purple-50/50 dark:bg-slate-800/50 rounded-xl border border-purple-100/70 dark:border-white/5 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-300">
-                  <Briefcase className="w-3.5 h-3.5 text-purple-600" />
-                  Contacto principal
-                </div>
-                <div className="text-xs">
-                  <p className="font-bold text-gray-900 dark:text-white">
-                    {selectedClientDetail.contactoPrincipal.nombre}
-                  </p>
-                  <p className="text-gray-500 text-[11px] mb-1">
-                    {selectedClientDetail.contactoPrincipal.cargo}
-                  </p>
-                  <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 text-[11px]">
-                    <Mail className="w-3 h-3 text-purple-500" />
-                    {selectedClientDetail.contactoPrincipal.email}
-                  </div>
-                  <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 text-[11px]">
-                    <Phone className="w-3 h-3 text-purple-500" />
-                    {selectedClientDetail.contactoPrincipal.telefono}
-                  </div>
-                </div>
-              </div>
-
-              {/* Columna 2: Cuenta Corriente Comercial */}
-              <div className="p-3 bg-purple-50/50 dark:bg-slate-800/50 rounded-xl border border-purple-100/70 dark:border-white/5 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-300">
-                    <CreditCard className="w-3.5 h-3.5 text-purple-600" />
-                    Cuenta corriente
-                  </div>
                   <button
                     onClick={() => {
-                      setAccountModalClient(selectedClientDetail);
-                      setSelectedAccountId(selectedClientDetail.cuentaCorriente.id);
-                      setAccountChangeReason('');
+                      setSelectedClientDetail(null);
+                      setFichaView('detalle');
                     }}
-                    className="text-[11px] text-purple-600 font-bold hover:underline cursor-pointer flex items-center gap-1"
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 cursor-pointer"
                   >
-                    <RefreshCw className="w-3 h-3" />
-                    Cambiar
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
-                <div className="text-xs space-y-0.5">
-                  <div className="font-mono font-bold text-gray-900 dark:text-white flex items-center justify-between">
-                    <span>{selectedClientDetail.cuentaCorriente.numero}</span>
-                    <span className="text-[10px] font-sans font-normal text-gray-500">
-                      {selectedClientDetail.cuentaCorriente.banco}
-                    </span>
-                  </div>
-                  <div className="text-purple-700 dark:text-purple-300 font-medium text-[11px]">
-                    {selectedClientDetail.cuentasCorrientes?.length || 1}{' '}
-                    {(selectedClientDetail.cuentasCorrientes?.length || 1) === 1
-                      ? 'cuenta disponible'
-                      : 'cuentas disponibles'}
-                  </div>
-                  <div className="pt-0.5 text-[11px] flex justify-between">
-                    <span className="text-gray-500">Línea de crédito:</span>
-                    <span className="font-semibold text-gray-800 dark:text-gray-200">
-                      {formatCurrency(selectedClientDetail.cuentaCorriente.lineaCredito)}
-                    </span>
-                  </div>
-                  <div className="text-[11px] flex justify-between">
-                    <span className="text-gray-500">Disponible:</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                      {formatCurrency(selectedClientDetail.cuentaCorriente.saldoDisponible)}
-                    </span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Columna 3: Ejecutivo Responsable */}
-              <div className="p-3 bg-purple-50/50 dark:bg-slate-800/50 rounded-xl border border-purple-100/70 dark:border-white/5 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-300">
-                    <UserCheck className="w-3.5 h-3.5 text-purple-600" />
-                    Analista
-                  </div>
-                  <button
-                    onClick={() => openReassignModal(selectedClientDetail)}
-                    className="text-[11px] text-purple-600 font-bold hover:underline cursor-pointer"
-                  >
-                    Cambiar
-                  </button>
-                </div>
-                {selectedClientDetail.ejecutivoNombre ? (
-                  <div className="text-xs">
-                    <p className="font-bold text-gray-900 dark:text-white">
-                      {selectedClientDetail.ejecutivoNombre}
-                    </p>
-                    <p className="text-gray-500 text-[11px]">
-                      Analista de facturación especial
-                    </p>
-                    <div className="mt-1.5 text-[10px] px-2 py-0.5 bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 rounded inline-block font-semibold">
-                      Asignación activa
+                {/* Grid 3 Columnas: Info General, Cuenta Corriente, Ejecutivo */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {/* Columna 1: Contacto Principal */}
+                  <div className="p-3 bg-purple-50/50 dark:bg-slate-800/50 rounded-xl border border-purple-100/70 dark:border-white/5 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-300">
+                      <Briefcase className="w-3.5 h-3.5 text-purple-600" />
+                      Contacto principal
+                    </div>
+                    <div className="text-xs">
+                      <p className="font-bold text-gray-900 dark:text-white">
+                        {selectedClientDetail.contactoPrincipal.nombre}
+                      </p>
+                      <p className="text-gray-500 text-[11px] mb-1">
+                        {selectedClientDetail.contactoPrincipal.cargo}
+                      </p>
+                      <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 text-[11px]">
+                        <Mail className="w-3 h-3 text-purple-500" />
+                        {selectedClientDetail.contactoPrincipal.email}
+                      </div>
+                      <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400 text-[11px]">
+                        <Phone className="w-3 h-3 text-purple-500" />
+                        {selectedClientDetail.contactoPrincipal.telefono}
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="p-2 bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 rounded-lg text-xs font-bold">
-                    ⚠️ Sin analista asignado
-                  </div>
-                )}
-              </div>
-            </div>
 
-            {/* Condiciones Comerciales Vigentes */}
-            <div className="p-3 bg-gray-50 dark:bg-slate-800/60 rounded-xl border border-gray-200/80 dark:border-white/5 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
-                <Tag className="w-3.5 h-3.5 text-purple-600" />
-                Condiciones comerciales asociadas
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-gray-500 text-[11px] block">Tipo de acuerdo:</span>
-                  <strong className="text-gray-900 dark:text-white">
-                    {selectedClientDetail.condicionesComerciales.tipo}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-gray-500 text-[11px] block">Descuento negociado:</span>
-                  <strong className="text-purple-600 dark:text-purple-400 font-bold">
-                    {selectedClientDetail.condicionesComerciales.descuentoAcordado}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-gray-500 text-[11px] block">Plazo de pago:</span>
-                  <strong className="text-gray-900 dark:text-white">
-                    {selectedClientDetail.condicionesComerciales.plazoPagoDias} días (Vigencia hasta {selectedClientDetail.condicionesComerciales.validezHasta})
-                  </strong>
-                </div>
-              </div>
-              {selectedClientDetail.condicionesComerciales.observaciones && (
-                <p className="text-[11px] text-gray-600 dark:text-gray-400 italic bg-white dark:bg-slate-900 p-1.5 rounded-lg border border-gray-100 dark:border-white/5">
-                  Obs: {selectedClientDetail.condicionesComerciales.observaciones}
-                </p>
-              )}
-            </div>
+                  {/* Columna 2: Cuenta Corriente Comercial */}
+                  <div className="p-3 bg-purple-50/50 dark:bg-slate-800/50 rounded-xl border border-purple-100/70 dark:border-white/5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-300">
+                        <CreditCard className="w-3.5 h-3.5 text-purple-600" />
+                        Cuenta corriente
+                      </div>
+                      <button
+                        onClick={() => {
+                          setAccountModalClient(selectedClientDetail);
+                          setSelectedAccountId(selectedClientDetail.cuentaCorriente.id);
+                          setAccountChangeReason('');
+                          setFichaView('cuenta');
+                        }}
+                        className="text-[11px] text-purple-600 font-bold hover:underline cursor-pointer flex items-center gap-1"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Cambiar
+                      </button>
+                    </div>
+                    <div className="text-xs space-y-0.5">
+                      <div className="font-mono font-bold text-gray-900 dark:text-white flex items-center justify-between">
+                        <span>{selectedClientDetail.cuentaCorriente.numero}</span>
+                        <span className="text-[10px] font-sans font-normal text-gray-500">
+                          {selectedClientDetail.cuentaCorriente.banco}
+                        </span>
+                      </div>
+                      <div className="text-purple-700 dark:text-purple-300 font-medium text-[11px]">
+                        {selectedClientDetail.cuentasCorrientes?.length || 1}{' '}
+                        {(selectedClientDetail.cuentasCorrientes?.length || 1) === 1
+                          ? 'cuenta disponible'
+                          : 'cuentas disponibles'}
+                      </div>
+                      <div className="pt-0.5 text-[11px] flex justify-between">
+                        <span className="text-gray-500">Línea de crédito:</span>
+                        <span className="font-semibold text-gray-800 dark:text-gray-200">
+                          {formatCurrency(selectedClientDetail.cuentaCorriente.lineaCredito)}
+                        </span>
+                      </div>
+                      <div className="text-[11px] flex justify-between">
+                        <span className="text-gray-500">Disponible:</span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {formatCurrency(selectedClientDetail.cuentaCorriente.saldoDisponible)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
 
-            {/* KPIs Históricos del Cliente (Punto 7 Requerimiento Jira) */}
-            <div>
-              <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                Desempeño y comportamiento histórico de proformas
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                <div className="p-2.5 bg-purple-50/40 dark:bg-slate-800/40 border border-purple-100 dark:border-white/5 rounded-xl text-center">
-                  <div className="text-[10px] text-gray-500">Proformas generadas</div>
-                  <div className="text-base font-bold text-gray-900 dark:text-white">
-                    {selectedClientDetail.kpis.proformasTotales}
+                  {/* Columna 3: Analista Responsable */}
+                  <div className="p-3 bg-purple-50/50 dark:bg-slate-800/50 rounded-xl border border-purple-100/70 dark:border-white/5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-300">
+                        <UserCheck className="w-3.5 h-3.5 text-purple-600" />
+                        Analista
+                      </div>
+                      <button
+                        onClick={() => {
+                          openReassignModal(selectedClientDetail);
+                          setFichaView('reasignar');
+                        }}
+                        className="text-[11px] text-purple-600 font-bold hover:underline cursor-pointer flex items-center gap-1"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Cambiar
+                      </button>
+                    </div>
+                    {selectedClientDetail.ejecutivoNombre ? (
+                      <div className="text-xs">
+                        <p className="font-bold text-gray-900 dark:text-white">
+                          {selectedClientDetail.ejecutivoNombre}
+                        </p>
+                        <p className="text-gray-500 text-[11px]">
+                          Analista de facturación especial
+                        </p>
+                        <div className="mt-1.5 text-[10px] px-2 py-0.5 bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 rounded inline-block font-semibold">
+                          Asignación activa
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-2 bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 rounded-lg text-xs font-bold">
+                        ⚠️ Sin analista asignado
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="p-2.5 bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 rounded-xl text-center">
-                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400">Tasa de aprobación</div>
-                  <div className="text-base font-bold text-emerald-600 dark:text-emerald-300">
-                    {selectedClientDetail.kpis.tasaAprobacion}%
-                  </div>
-                </div>
-                <div className="p-2.5 bg-purple-50/40 dark:bg-slate-800/40 border border-purple-100 dark:border-white/5 rounded-xl text-center">
-                  <div className="text-[10px] text-gray-500">Promedio de versiones</div>
-                  <div className="text-base font-bold text-purple-700 dark:text-purple-300">
-                    {selectedClientDetail.kpis.promedioVersiones} v
-                  </div>
-                </div>
-                <div className="p-2.5 bg-purple-50/40 dark:bg-slate-800/40 border border-purple-100 dark:border-white/5 rounded-xl text-center">
-                  <div className="text-[10px] text-gray-500">Tiempo de aprobación</div>
-                  <div className="text-base font-bold text-gray-900 dark:text-white">
-                    {selectedClientDetail.kpis.tiempoPromedioAprobacionDias} días
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            {/* Historial de Modificaciones y Trazabilidad */}
-            <div>
-              <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-purple-600" />
-                Historial de modificaciones de la ficha
-              </h3>
-              <div className="space-y-1.5 max-h-28 overflow-y-auto pr-0.5">
-                {selectedClientDetail.historialModificaciones.length === 0 ? (
-                  <p className="text-xs text-gray-400 italic py-1">
-                    Sin modificaciones registradas en esta ficha.
-                  </p>
-                ) : (
-                  selectedClientDetail.historialModificaciones.map((h) => (
-                    <div
-                      key={h.id}
-                      className="p-2 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-100 dark:border-white/5 text-xs flex items-start justify-between gap-3"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-purple-700 dark:text-purple-300 text-[11px]">
-                            {h.tipoModificacion}
-                          </span>
-                          <span className="text-[10px] text-gray-500">
-                            por {h.usuario}
+                {/* Condiciones Comerciales Vigentes */}
+                <div className="p-3 bg-gray-50 dark:bg-slate-800/60 rounded-xl border border-gray-200/80 dark:border-white/5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+                    <Tag className="w-3.5 h-3.5 text-purple-600" />
+                    Condiciones comerciales asociadas
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <span className="text-gray-500 text-[11px] block">Tipo de acuerdo:</span>
+                      <strong className="text-gray-900 dark:text-white">
+                        {selectedClientDetail.condicionesComerciales.tipo}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-[11px] block">Descuento negociado:</span>
+                      <strong className="text-purple-600 dark:text-purple-400 font-bold">
+                        {selectedClientDetail.condicionesComerciales.descuentoAcordado}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-[11px] block">Plazo de pago:</span>
+                      <strong className="text-gray-900 dark:text-white">
+                        {selectedClientDetail.condicionesComerciales.plazoPagoDias} días (Vigencia hasta {selectedClientDetail.condicionesComerciales.validezHasta})
+                      </strong>
+                    </div>
+                  </div>
+                  {selectedClientDetail.condicionesComerciales.observaciones && (
+                    <p className="text-[11px] text-gray-600 dark:text-gray-400 italic bg-white dark:bg-slate-900 p-1.5 rounded-lg border border-gray-100 dark:border-white/5">
+                      Obs: {selectedClientDetail.condicionesComerciales.observaciones}
+                    </p>
+                  )}
+                </div>
+
+                {/* KPIs Históricos del Cliente (Punto 7 Requerimiento Jira) */}
+                <div>
+                  <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                    Desempeño y comportamiento histórico de proformas
+                  </h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                    <div className="p-2.5 bg-purple-50/40 dark:bg-slate-800/40 border border-purple-100 dark:border-white/5 rounded-xl text-center">
+                      <div className="text-[10px] text-gray-500">Proformas generadas</div>
+                      <div className="text-base font-bold text-gray-900 dark:text-white">
+                        {selectedClientDetail.kpis.proformasTotales}
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 rounded-xl text-center">
+                      <div className="text-[10px] text-emerald-700 dark:text-emerald-400">Tasa de aprobación</div>
+                      <div className="text-base font-bold text-emerald-600 dark:text-emerald-300">
+                        {selectedClientDetail.kpis.tasaAprobacion}%
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-purple-50/40 dark:bg-slate-800/40 border border-purple-100 dark:border-white/5 rounded-xl text-center">
+                      <div className="text-[10px] text-gray-500">Promedio de versiones</div>
+                      <div className="text-base font-bold text-purple-700 dark:text-purple-300">
+                        {selectedClientDetail.kpis.promedioVersiones} v
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-purple-50/40 dark:bg-slate-800/40 border border-purple-100 dark:border-white/5 rounded-xl text-center">
+                      <div className="text-[10px] text-gray-500">Tiempo de aprobación</div>
+                      <div className="text-base font-bold text-gray-900 dark:text-white">
+                        {selectedClientDetail.kpis.tiempoPromedioAprobacionDias} días
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Historial de Modificaciones y Trazabilidad */}
+                <div>
+                  <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center gap-1.5">
+                    <History className="w-3.5 h-3.5 text-purple-600" />
+                    Historial de modificaciones de la ficha
+                  </h3>
+                  <div className="space-y-1.5 max-h-28 overflow-y-auto pr-0.5">
+                    {selectedClientDetail.historialModificaciones.length === 0 ? (
+                      <p className="text-xs text-gray-400 italic py-1">
+                        Sin modificaciones registradas en esta ficha.
+                      </p>
+                    ) : (
+                      selectedClientDetail.historialModificaciones.map((h) => (
+                        <div
+                          key={h.id}
+                          className="p-2 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-100 dark:border-white/5 text-xs flex items-start justify-between gap-3"
+                        >
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-purple-700 dark:text-purple-300 text-[11px]">
+                                {h.tipoModificacion}
+                              </span>
+                              <span className="text-[10px] text-gray-500">
+                                por {h.usuario}
+                              </span>
+                            </div>
+                            <p className="text-gray-700 dark:text-gray-300 text-[11px] mt-0.5">
+                              {h.detalle}
+                            </p>
+                          </div>
+                          <span className="text-[10px] text-gray-400 font-mono shrink-0">
+                            {h.fecha}
                           </span>
                         </div>
-                        <p className="text-gray-700 dark:text-gray-300 text-[11px] mt-0.5">
-                          {h.detalle}
-                        </p>
-                      </div>
-                      <span className="text-[10px] text-gray-400 font-mono shrink-0">
-                        {h.fecha}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+                      ))
+                    )}
+                  </div>
+                </div>
 
-            {/* Botón de Cierre */}
-            <div className="pt-1 flex justify-end">
-              <button
-                onClick={() => setSelectedClientDetail(null)}
-                className="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
+                {/* Botón de Cierre */}
+                <div className="pt-1 flex justify-end">
+                  <button
+                    onClick={() => {
+                      setSelectedClientDetail(null);
+                      setFichaView('detalle');
+                    }}
+                    className="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* VISTA 2: REASIGNAR ANALISTA DENTRO DEL MISMO MODAL */}
+            {fichaView === 'reasignar' && (
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 pb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFichaView('detalle');
+                        setReassignModalClient(null);
+                      }}
+                      className="p-1.5 rounded-lg text-gray-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors cursor-pointer flex items-center gap-1"
+                      title="Volver a la ficha del cliente"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                    <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
+                      <UserPlus className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                        {selectedClientDetail.ejecutivoId ? 'Reasignar analista responsable' : 'Asignar analista responsable'}
+                      </h3>
+                      <p className="text-[11px] text-gray-500">
+                        Impactará directamente en la gestión de las proformas asociadas.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedClientDetail(null);
+                      setReassignModalClient(null);
+                      setFichaView('detalle');
+                    }}
+                    className="p-1 rounded-lg text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Datos del Cliente */}
+                <div className="p-2.5 bg-purple-50/60 dark:bg-purple-950/30 rounded-xl border border-purple-100 dark:border-purple-900/30 text-xs space-y-0.5">
+                  <div className="font-bold text-gray-900 dark:text-white">
+                    {selectedClientDetail.razonSocial}
+                  </div>
+                  <div className="flex items-center gap-4 text-gray-600 dark:text-gray-400 text-[11px]">
+                    <span>RUT: <strong className="font-mono">{selectedClientDetail.rut}</strong></span>
+                    <span>Analista actual: <strong>{selectedClientDetail.ejecutivoNombre || 'Sin asignar'}</strong></span>
+                  </div>
+                </div>
+
+                <form onSubmit={handleConfirmAssignment} className="space-y-3">
+                  {/* Selector de Nuevo Analista */}
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                      Seleccionar analista de facturación especial: *
+                    </label>
+                    <CustomSelect
+                      value={targetExecutiveId}
+                      onChange={(val) => setTargetExecutiveId(val)}
+                      placeholder="-- Seleccionar un analista --"
+                      required
+                      options={executives.map((exe) => ({
+                        value: exe.id,
+                        label: `${exe.nombre} (${exe.clientesAsignadosCount} clientes asignados • Tasa aprobación: ${exe.tasaAprobacion}%)`,
+                      }))}
+                    />
+                  </div>
+
+                  {/* Período de asignación */}
+                  <div className="space-y-3 p-3.5 bg-gray-50/80 dark:bg-slate-800/40 rounded-xl border border-gray-200/80 dark:border-white/5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+                      <Calendar className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Período de asignación:</span>
+                    </div>
+
+                    {/* Grid con dos inputs de fecha horizontales */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {/* Fecha inicial */}
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
+                          Fecha inicial: *
+                        </label>
+                        <CustomDatePicker
+                          value={assignmentStartDate}
+                          min={todayStr}
+                          onChange={(val) => {
+                            setAssignmentStartDate(val);
+                            if (assignmentEndDate && val && assignmentEndDate <= val) {
+                              setAssignmentEndDate('');
+                            }
+                          }}
+                          required
+                          className={isStartDateBeforeToday ? 'border-rose-500 ring-1 ring-rose-500 rounded-xl' : ''}
+                        />
+                        {isStartDateBeforeToday && (
+                          <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-0.5">
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                            <span>No puede ser anterior a hoy.</span>
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Fecha final */}
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400">
+                          Fecha final:{!isIndefinitePeriod && ' *'}
+                        </label>
+                        <CustomDatePicker
+                          value={assignmentEndDate}
+                          min={assignmentStartDate || todayStr}
+                          onChange={(val) => setAssignmentEndDate(val)}
+                          disabled={isIndefinitePeriod || !assignmentStartDate}
+                          required={!isIndefinitePeriod}
+                          placeholder={
+                            isIndefinitePeriod
+                              ? 'Indefinido'
+                              : !assignmentStartDate
+                              ? 'Ingresa fecha inicial primero'
+                              : 'dd-mm-aaaa'
+                          }
+                          className={isEndDateInvalid ? 'border-rose-500 ring-1 ring-rose-500 rounded-xl' : ''}
+                        />
+                        {isEndDateInvalid && (
+                          <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-0.5">
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                            <span>Debe ser posterior a la fecha inicial.</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Checkbox Período Indefinido */}
+                    <div className="pt-0.5">
+                      <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={isIndefinitePeriod}
+                          onChange={(e) => {
+                            setIsIndefinitePeriod(e.target.checked);
+                            if (e.target.checked) setAssignmentEndDate('');
+                          }}
+                          className="w-4 h-4 text-purple-600 rounded border-gray-300 dark:border-slate-700 focus:ring-purple-500 cursor-pointer accent-purple-600"
+                        />
+                        <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                          Período indefinido
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Botones de acción */}
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFichaView('detalle');
+                        setReassignModalClient(null);
+                      }}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={
+                        !targetExecutiveId ||
+                        !assignmentStartDate ||
+                        isStartDateBeforeToday ||
+                        (!isIndefinitePeriod && (!assignmentEndDate || isEndDateInvalid))
+                      }
+                      className="px-3.5 py-1.5 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                    >
+                      <Check className="w-4 h-4" />
+                      Confirmar asignación
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* VISTA 3: CAMBIAR CUENTA CORRIENTE DENTRO DEL MISMO MODAL */}
+            {fichaView === 'cuenta' && (
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 pb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFichaView('detalle');
+                        setAccountModalClient(null);
+                      }}
+                      className="p-1.5 rounded-lg text-gray-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors cursor-pointer flex items-center gap-1"
+                      title="Volver a la ficha del cliente"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                    <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
+                      <CreditCard className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                        Cambiar cuenta corriente
+                      </h3>
+                      <p className="text-[11px] text-gray-500">
+                        Selecciona entre las cuentas corrientes disponibles del cliente.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedClientDetail(null);
+                      setAccountModalClient(null);
+                      setFichaView('detalle');
+                    }}
+                    className="p-1 rounded-lg text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Datos del Cliente */}
+                <div className="p-2.5 bg-purple-50/60 dark:bg-purple-950/30 rounded-xl border border-purple-100 dark:border-purple-900/30 text-xs space-y-0.5">
+                  <div className="font-bold text-gray-900 dark:text-white">
+                    {selectedClientDetail.razonSocial}
+                  </div>
+                  <div className="flex items-center justify-between text-gray-600 dark:text-gray-400 text-[11px]">
+                    <span>RUT: <strong className="font-mono">{selectedClientDetail.rut}</strong></span>
+                    <span className="font-medium text-purple-700 dark:text-purple-300">
+                      {selectedClientDetail.cuentasCorrientes?.length || 1}{' '}
+                      {(selectedClientDetail.cuentasCorrientes?.length || 1) === 1 ? 'cuenta disponible' : 'cuentas disponibles'}
+                    </span>
+                  </div>
+                </div>
+
+                <form onSubmit={handleConfirmAccountChange} className="space-y-3">
+                  {/* Lista de Cuentas Corrientes Disponibles */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">
+                      Seleccionar cuenta activa para facturación: *
+                    </label>
+                    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                      {(selectedClientDetail.cuentasCorrientes || [selectedClientDetail.cuentaCorriente]).map((acc) => {
+                        const isSelected = selectedAccountId === acc.id;
+                        const isCurrent = selectedClientDetail.cuentaCorriente.id === acc.id;
+                        return (
+                          <div
+                            key={acc.id}
+                            onClick={() => setSelectedAccountId(acc.id)}
+                            className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${isSelected
+                              ? 'bg-purple-50/90 dark:bg-purple-950/60 border-purple-500 dark:border-purple-500 shadow-xs ring-1 ring-purple-500'
+                              : 'bg-white dark:bg-slate-800/80 border-gray-200 dark:border-white/10 hover:border-purple-300'
+                              }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <input
+                                type="radio"
+                                name="selectedAccountFicha"
+                                checked={isSelected}
+                                onChange={() => setSelectedAccountId(acc.id)}
+                                className="w-4 h-4 text-purple-600 focus:ring-purple-500 cursor-pointer accent-purple-600"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono font-bold text-gray-900 dark:text-white text-xs">
+                                    {acc.numero}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-300">
+                                    {acc.banco}
+                                  </span>
+                                  {isCurrent && (
+                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                                      Activa
+                                    </span>
+                                  )}
+                                </div>
+                                {acc.alias && (
+                                  <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                    {acc.alias}
+                                  </p>
+                                )}
+                                <div className="flex items-center gap-3 text-[10px] text-gray-500 mt-0.5">
+                                  <span>Línea: <strong className="text-gray-700 dark:text-gray-300">{formatCurrency(acc.lineaCredito)}</strong></span>
+                                  <span>Disponible: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(acc.saldoDisponible)}</strong></span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Motivo de cambio de cuenta */}
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                      Motivo o referencia del cambio (opcional):
+                    </label>
+                    <input
+                      type="text"
+                      value={accountChangeReason}
+                      onChange={(e) => setAccountChangeReason(e.target.value)}
+                      placeholder="Ej: Solicitud de cliente, cambio de centro de costos, convenio específico..."
+                      className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-gray-200 dark:border-white/10 rounded-xl text-gray-800 dark:text-gray-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-600/10 outline-none"
+                    />
+                  </div>
+
+                  {/* Botones de acción */}
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFichaView('detalle');
+                        setAccountModalClient(null);
+                      }}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!selectedAccountId}
+                      className="px-3.5 py-1.5 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                    >
+                      <Check className="w-4 h-4" />
+                      Confirmar cambio
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
           </div>
         </div>
       )}
       {/* ========================================================================= */}
       {/* MODAL 3: CAMBIAR / SELECCIONAR CUENTA CORRIENTE ACTIVA                    */}
       {/* ========================================================================= */}
-      {accountModalClient && (
+      {!selectedClientDetail && accountModalClient && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-purple-200 dark:border-white/10 p-5 max-w-lg w-full max-h-[95vh] overflow-y-auto shadow-2xl space-y-3.5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 pb-2.5">
