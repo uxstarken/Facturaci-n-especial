@@ -48,6 +48,7 @@ import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
 import { Tooltip } from '@/components/ui/tooltip';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { exportTableToPDF } from '@/lib/export-pdf';
 
 type DashboardTab = 'comercial' | 'ejecutivos' | 'analistas' | 'clientes';
 type JefeKpiFilterType = 'todos' | 'aprobadas' | 'revision' | 'rechazadas' | 'facturadas';
@@ -784,6 +785,169 @@ export function JefeDashboard() {
       4000,
       'Descarga de Proforma'
     );
+  };
+
+  // Handler: Exportar Proformas a PDF
+  const handleExportarProformasPDF = (
+    proformasToExport: Proforma[],
+    tableTitle: string,
+    filenamePrefix: string
+  ) => {
+    const fechaHora = new Date().toLocaleString('es-CL');
+    const filename = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    const ok = exportTableToPDF({
+      filename,
+      title: tableTitle,
+      subtitle: 'Starken Facturación Especial • Dashboard y KPIs de Jefatura',
+      metadata: [
+        { label: 'Fecha emisión', value: fechaHora },
+        { label: 'Usuario', value: user?.name || 'Carlos Muñoz (Jefatura)' },
+        { label: 'Total registros', value: `${proformasToExport.length} proformas` },
+        { label: 'Período', value: filters.periodo ? filters.periodo.toUpperCase() : 'TODOS' },
+      ],
+      columns: [
+        { header: 'ID Proforma', key: 'id', width: 1.3 },
+        { header: 'Cliente / Razón Social', key: 'cliente', width: 2.5 },
+        { header: 'RUT', key: 'rut', width: 1.3 },
+        { header: 'Analista Responsable', key: 'ejecutivoNombre', width: 1.8 },
+        { header: 'Monto', key: 'montoFormatted', width: 1.4, align: 'right' },
+        { header: 'Versión', key: 'versionActual', width: 0.9, align: 'center' },
+        { header: 'Supervisión V°B°', key: 'estadoSupervision', width: 1.6, align: 'center' },
+        { header: 'Estado Comercial', key: 'estado', width: 1.8 },
+        { header: 'Fecha Emisión', key: 'fecha', width: 1.6 },
+      ],
+      data: proformasToExport.map((p) => ({
+        id: p.id,
+        cliente: p.cliente,
+        rut: p.rut,
+        ejecutivoNombre: p.ejecutivoNombre || 'Ana Valenzuela',
+        montoFormatted: p.montoFormatted || formatCurrency(p.monto),
+        versionActual: (p.versionActual || 'v1').toUpperCase(),
+        estadoSupervision: p.estadoSupervision === 'Pendiente_Autorizacion' ? 'Pendiente V°B°' : p.estadoSupervision || 'Al día',
+        estado: p.estado,
+        fecha: p.fecha,
+      })),
+    });
+
+    if (ok) {
+      showToast(
+        `Documento PDF generado y descargado exitosamente (${proformasToExport.length} registros).`,
+        'success',
+        4000,
+        'Descarga de Tabla en PDF'
+      );
+    }
+  };
+
+  // Handler: Exportar KPIs de Analistas a PDF
+  const handleExportarAnalistasPDF = () => {
+    const fechaHora = new Date().toLocaleString('es-CL');
+    const filename = `KPIs_Analistas_Starken_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    const ok = exportTableToPDF({
+      filename,
+      title: 'Desempeño Individual de Analistas de Facturación',
+      subtitle: 'Starken Facturación Especial • Métricas de Eficiencia, Calidad y Carga',
+      metadata: [
+        { label: 'Fecha emisión', value: fechaHora },
+        { label: 'Usuario', value: user?.name || 'Carlos Muñoz (Jefatura)' },
+        { label: 'Total analistas', value: `${filteredEjecutivosData.length}` },
+        { label: 'Período', value: filters.periodo ? filters.periodo.toUpperCase() : 'TODOS' },
+      ],
+      columns: [
+        { header: 'Analista', key: 'nombre', width: 2.2 },
+        { header: 'Cartera Clientes', key: 'clientesCount', width: 1.3, align: 'center' },
+        { header: 'Total PF', key: 'proformasTotales', width: 1.1, align: 'center' },
+        { header: 'Aprobadas', key: 'proformasAprobadas', width: 1.1, align: 'center' },
+        { header: 'Rechazadas', key: 'proformasRechazadas', width: 1.1, align: 'center' },
+        { header: 'Pendientes', key: 'proformasPendientes', width: 1.1, align: 'center' },
+        { header: 'Expiradas', key: 'proformasExpiradas', width: 1.1, align: 'center' },
+        { header: '% Aprob.', key: 'tasaAprobacion', width: 1.1, align: 'center' },
+        { header: '% Rech.', key: 'tasaRechazo', width: 1.1, align: 'center' },
+        { header: 'T. Gen.', key: 'tiempoGen', width: 1.0, align: 'center' },
+        { header: 'T. Aprob.', key: 'tiempoAprob', width: 1.0, align: 'center' },
+        { header: 'Vers. Prom.', key: 'promVers', width: 1.1, align: 'center' },
+        { header: 'Reprocesos', key: 'reprocesos', width: 1.1, align: 'center' },
+      ],
+      data: filteredEjecutivosData.map((exe) => ({
+        nombre: exe.nombre,
+        clientesCount: exe.clientesAsignadosCount,
+        proformasTotales: exe.proformasTotales,
+        proformasAprobadas: exe.proformasAprobadas,
+        proformasRechazadas: exe.proformasRechazadas,
+        proformasPendientes: exe.proformasPendientes,
+        proformasExpiradas: exe.proformasExpiradas,
+        tasaAprobacion: `${exe.tasaAprobacion}%`,
+        tasaRechazo: `${exe.tasaRechazo}%`,
+        tiempoGen: `${exe.tiempoPromedioGeneracionDias}d`,
+        tiempoAprob: `${exe.tiempoPromedioAprobacionDias}d`,
+        promVers: `${exe.promedioVersiones}v`,
+        reprocesos: exe.cantidadReprocesos,
+      })),
+    });
+
+    if (ok) {
+      showToast(
+        `Documento PDF de KPIs de analistas generado exitosamente.`,
+        'success',
+        4000,
+        'Descarga de Tabla en PDF'
+      );
+    }
+  };
+
+  // Handler: Exportar KPIs de Clientes a PDF
+  const handleExportarClientesPDF = () => {
+    const fechaHora = new Date().toLocaleString('es-CL');
+    const filename = `KPIs_Clientes_Starken_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    const ok = exportTableToPDF({
+      filename,
+      title: 'Comportamiento y Complejidad por Cliente',
+      subtitle: 'Starken Facturación Especial • Detección de Desviaciones y Reprocesos',
+      metadata: [
+        { label: 'Fecha emisión', value: fechaHora },
+        { label: 'Usuario', value: user?.name || 'Carlos Muñoz (Jefatura)' },
+        { label: 'Total clientes', value: `${filteredClientesData.length}` },
+        { label: 'Período', value: filters.periodo ? filters.periodo.toUpperCase() : 'TODOS' },
+      ],
+      columns: [
+        { header: 'Cliente / Razón Social', key: 'razonSocial', width: 2.8 },
+        { header: 'RUT', key: 'rut', width: 1.4 },
+        { header: 'Analista Asignado', key: 'analista', width: 1.8 },
+        { header: 'Total PF', key: 'proformasTotales', width: 1.0, align: 'center' },
+        { header: 'Aprob.', key: 'proformasAprobadas', width: 1.0, align: 'center' },
+        { header: 'Rech.', key: 'proformasRechazadas', width: 1.0, align: 'center' },
+        { header: '% Aprob.', key: 'tasaAprobacion', width: 1.1, align: 'center' },
+        { header: 'Vers. Prom.', key: 'promedioVersiones', width: 1.1, align: 'center' },
+        { header: 'Reprocesos', key: 'cantidadReprocesos', width: 1.1, align: 'center' },
+        { header: 'T. Aprob.', key: 'tiempoAprob', width: 1.1, align: 'center' },
+        { header: 'Estado', key: 'estadoRiesgo', width: 1.4, align: 'center' },
+      ],
+      data: filteredClientesData.map((c) => ({
+        razonSocial: c.razonSocial,
+        rut: c.rut,
+        analista: c.ejecutivoNombre || 'Ana Valenzuela',
+        proformasTotales: c.kpis?.proformasTotales || 0,
+        proformasAprobadas: c.kpis?.proformasAprobadas || 0,
+        proformasRechazadas: c.kpis?.proformasRechazadas || 0,
+        tasaAprobacion: `${c.kpis?.tasaAprobacion || 0}%`,
+        promedioVersiones: `${c.kpis?.promedioVersiones || 1}v`,
+        cantidadReprocesos: c.kpis?.cantidadReprocesos || 0,
+        tiempoAprob: `${c.kpis?.tiempoPromedioAprobacionDias || 0}d`,
+        estadoRiesgo: c.estado || 'Activo',
+      })),
+    });
+
+    if (ok) {
+      showToast(
+        `Documento PDF de KPIs por cliente generado exitosamente.`,
+        'success',
+        4000,
+        'Descarga de Tabla en PDF'
+      );
+    }
   };
 
   // Renderizador de fila expandible (acordeón bajo la misma fila)
@@ -1779,14 +1943,31 @@ export function JefeDashboard() {
                     Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setKpiFilter('todos')}
-                  className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 shadow-2xs"
-                >
-                  <XCircle className="w-4 h-4 text-purple-600" />
-                  <span>Cerrar filtro de tarjeta</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleExportarProformasPDF(
+                        kpiFilteredProformas,
+                        `Proformas - ${kpiFilter === 'aprobadas' ? 'Aprobadas y Facturadas' : kpiFilter === 'revision' ? 'Pendientes de Autorización V°B°' : kpiFilter === 'rechazadas' ? 'En Rechazo o Derivadas a KAM' : kpiFilter === 'facturadas' ? 'Facturadas en SAP' : 'Reporte'}`,
+                        `Reporte_Proformas_${kpiFilter}`
+                      )
+                    }
+                    className="px-3.5 py-1.5 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 shrink-0 active:scale-95 group"
+                    title="Descargar tabla completa en documento PDF"
+                  >
+                    <Download className="w-4 h-4 transition-colors" />
+                    <span>Descargar PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKpiFilter('todos')}
+                    className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 shadow-2xs"
+                  >
+                    <XCircle className="w-4 h-4 text-purple-600" />
+                    <span>Cerrar filtro de tarjeta</span>
+                  </button>
+                </div>
               </div>
 
               <div className="w-full overflow-x-auto">
@@ -1955,14 +2136,31 @@ export function JefeDashboard() {
               <div className="border-t border-gray-200 dark:border-white/10" />
 
               {/* Sección Inferior: Header de Tabla de Resultados */}
-              <div className="p-4 border-b border-gray-100 dark:border-white/10 bg-purple-50/30 dark:bg-purple-950/10">
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                  Resultados de búsqueda y filtros dinámicos
-                </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Listado sincronizado en tiempo real según los filtros y términos de búsqueda seleccionados arriba.
-                </p>
+              <div className="p-4 border-b border-gray-100 dark:border-white/10 bg-purple-50/30 dark:bg-purple-950/10 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                    Resultados de búsqueda y filtros dinámicos
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Listado sincronizado en tiempo real según los filtros y términos de búsqueda seleccionados arriba.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleExportarProformasPDF(
+                      dynamicFilteredProformas,
+                      'Resultados de Búsqueda y Filtros Dinámicos',
+                      'Reporte_Proformas_Comercial'
+                    )
+                  }
+                  className="px-3.5 py-1.5 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 shrink-0 active:scale-95 group"
+                  title="Descargar tabla completa en documento PDF"
+                >
+                  <Download className="w-4 h-4 transition-colors" />
+                  <span>Descargar PDF</span>
+                </button>
               </div>
 
               <div className="w-full overflow-x-auto">
@@ -2167,7 +2365,7 @@ export function JefeDashboard() {
           <div className="border-t border-gray-200 dark:border-white/10" />
 
           {/* Sección Inferior: Header de Tabla de Analistas */}
-          <div className="p-4 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-purple-50/30 dark:bg-purple-950/10">
+          <div className="p-4 border-b border-gray-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 bg-purple-50/30 dark:bg-purple-950/10">
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">
                 Desempeño individual de analistas de facturación
@@ -2176,6 +2374,15 @@ export function JefeDashboard() {
                 Permite identificar balance de carga de trabajo, eficiencia y oportunidades de mejora por analista según el período seleccionado.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={handleExportarAnalistasPDF}
+              className="px-3.5 py-1.5 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 shrink-0 active:scale-95 group"
+              title="Descargar tabla completa en documento PDF"
+            >
+              <Download className="w-4 h-4 transition-colors" />
+              <span>Descargar PDF</span>
+            </button>
           </div>
 
           <div className="w-full overflow-x-auto">
@@ -2368,7 +2575,7 @@ export function JefeDashboard() {
           <div className="border-t border-gray-200 dark:border-white/10" />
 
           {/* Sección Inferior: Header de Tabla de Clientes */}
-          <div className="p-4 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-purple-50/30 dark:bg-purple-950/10">
+          <div className="p-4 border-b border-gray-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 bg-purple-50/30 dark:bg-purple-950/10">
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">
                 Comportamiento y complejidad por cliente
@@ -2377,6 +2584,15 @@ export function JefeDashboard() {
                 Permite detectar clientes que presentan mayor nivel de complejidad, reprocesos o desviaciones tarifarias en el período seleccionado.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={handleExportarClientesPDF}
+              className="px-3.5 py-1.5 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 shrink-0 active:scale-95 group"
+              title="Descargar tabla completa en documento PDF"
+            >
+              <Download className="w-4 h-4 transition-colors" />
+              <span>Descargar PDF</span>
+            </button>
           </div>
 
           <div className="w-full overflow-hidden">
