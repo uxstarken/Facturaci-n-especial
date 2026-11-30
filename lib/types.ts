@@ -26,10 +26,11 @@ export type ProformaEstado =
 export type VersionProforma = 'v1' | 'v2' | 'v3';
 
 export type EstadoSupervision =
-  | 'Pendiente_Autorizacion' // Ejecutivo solicitó V°B° para esta versión
+  | 'Pendiente_Autorizacion' // Analista solicitó V°B° para esta versión
   | 'Autorizada'             // Supervisor/Jefatura autorizó el envío
-  | 'Devuelta_Analista'      // Supervisor devolvió con observaciones al ejecutivo
-  | 'Pricing_Resuelto'       // Pricing corrigió tarifas; ejecutivo debe recalcular
+  | 'Devuelta_Analista'      // Supervisor devolvió con observaciones al analista
+  | 'Pendiente_Pricing'      // Derivada a Pricing por motivo Tarifa
+  | 'Pricing_Resuelto'       // Pricing corrigió tarifas; analista debe recalcular
   | 'No_Requiere';           // V1 inicial o aprobada
 
 export type EstadoComercial =

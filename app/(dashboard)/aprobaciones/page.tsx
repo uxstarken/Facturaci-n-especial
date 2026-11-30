@@ -109,7 +109,7 @@ export default function AprobacionesPage() {
 
   // Modal para Devolver / Rechazar versión V2 con motivo
   const [rejectingProforma, setRejectingProforma] = useState<Proforma | null>(null);
-  const [rejectionReason, setRejectionReason] = useState('Inconsistencia en Tarifas / Descuentos');
+  const [rejectionReason, setRejectionReason] = useState('Tarifa');
   const [rejectionObservations, setRejectionObservations] = useState('');
 
   // Modal para Doble Validación de Aprobación (Aceptar Proforma)
@@ -216,6 +216,12 @@ export default function AprobacionesPage() {
 
     const nowStr = new Date().toLocaleString('es-CL');
     const proformaId = rejectingProforma.id;
+    const isTarifa = rejectionReason === 'Tarifa';
+    const estadoSupervision = isTarifa ? ('Pendiente_Pricing' as const) : ('Devuelta_Analista' as const);
+    const estadoProforma = isTarifa ? 'Pendiente de validación' : 'Rechazada v2';
+    const estadoNuevo = isTarifa
+      ? 'Derivada a Pricing (Rechazo por Tarifa)'
+      : 'Devuelta a Analista con observaciones';
 
     setProformas((prev) =>
       prev.map((p) => {
@@ -225,7 +231,7 @@ export default function AprobacionesPage() {
             i === hist.length - 1
               ? {
                 ...h,
-                estadoSupervision: 'Devuelta_Analista' as const,
+                estadoSupervision,
                 motivo: rejectionReason,
                 observaciones: rejectionObservations,
                 fechaSupervision: nowStr,
@@ -236,9 +242,11 @@ export default function AprobacionesPage() {
 
           return {
             ...p,
-            estadoSupervision: 'Devuelta_Analista',
-            estado: 'Rechazada v2',
+            estadoSupervision,
+            estado: estadoProforma,
             fechaRechazo: nowStr,
+            motivoRechazoPricing: isTarifa ? (rejectionObservations || 'Tarifa') : p.motivoRechazoPricing,
+            observacionesPricing: isTarifa ? rejectionObservations : p.observacionesPricing,
             historialVersiones: updatedHist,
           };
         }
@@ -257,21 +265,30 @@ export default function AprobacionesPage() {
       recurso: proformaId,
       objetoAfectado: `${rejectingProforma.cliente} (${proformaId})`,
       estadoAnterior: 'Pendiente_Autorizacion (v2)',
-      estadoNuevo: 'Devuelta a Analista con observaciones',
+      estadoNuevo,
       version: rejectingProforma.versionActual || 'v2',
       motivoObservaciones: `Motivo: ${rejectionReason}. Observaciones: ${rejectionObservations}`,
       ip: '10.0.2.12',
     });
 
-    showToast(
-      `Proforma ${proformaId} devuelta al analista (${rejectingProforma.ejecutivoNombre}) para corrección.`,
-      'warning',
-      6000,
-      'Proforma Devuelta con Observaciones'
-    );
+    if (isTarifa) {
+      showToast(
+        `Proforma ${proformaId} rechazada por motivo Tarifa y derivada al área de Pricing.`,
+        'warning',
+        6000,
+        'Proforma Derivada a Pricing'
+      );
+    } else {
+      showToast(
+        `Proforma ${proformaId} devuelta al analista (${rejectingProforma.ejecutivoNombre || 'Asignado'}) por mala gestión para corrección.`,
+        'warning',
+        6000,
+        'Proforma Devuelta con Observaciones'
+      );
+    }
 
     setRejectingProforma(null);
-    setRejectionReason('Inconsistencia en Tarifas / Descuentos');
+    setRejectionReason('Tarifa');
     setRejectionObservations('');
     setComparingProforma(null);
   };
@@ -647,7 +664,7 @@ export default function AprobacionesPage() {
                                   type="button"
                                   onClick={() => {
                                     setRejectingProforma(proforma);
-                                    setRejectionReason('Inconsistencia en Tarifas / Descuentos');
+                                    setRejectionReason('Tarifa');
                                     setRejectionObservations('');
                                   }}
                                   className="p-1.5 rounded-lg border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/80 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer shadow-2xs"
@@ -979,7 +996,7 @@ export default function AprobacionesPage() {
                   <button
                     onClick={() => {
                       setRejectingProforma(comparingProforma);
-                      setRejectionReason('Inconsistencia en Tarifas / Descuentos');
+                      setRejectionReason('Tarifa');
                       setRejectionObservations('');
                     }}
                     className="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300 font-bold text-xs rounded-xl border border-red-200 dark:border-red-900/50 transition-colors cursor-pointer flex items-center gap-1.5"
@@ -1228,12 +1245,8 @@ export default function AprobacionesPage() {
                   placeholder="-- Seleccionar motivo --"
                   required
                   options={[
-                    'Inconsistencia en tarifas / descuentos',
-                    'Diferencia en medidas / medidas de SKUs',
-                    'Error en la selección de cuentas corrientes',
-                    'Falta de respaldo de orden de compra',
-                    'Requiere derivación a negociación KAM',
-                    'Otro motivo operacional',
+                    'Tarifa',
+                    'Mala gestión',
                   ]}
                 />
               </div>
@@ -1241,13 +1254,19 @@ export default function AprobacionesPage() {
               {/* Observaciones Obligatorias */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                  Observaciones detalladas para el analista ({rejectingProforma.ejecutivoNombre}): *
+                  {rejectionReason === 'Tarifa'
+                    ? 'Observaciones detalladas para Pricing:'
+                    : `Observaciones detalladas para el analista (${rejectingProforma.ejecutivoNombre || 'Ana Valenzuela'}):`} *
                 </label>
                 <textarea
                   value={rejectionObservations}
                   onChange={(e) => setRejectionObservations(e.target.value)}
                   required
-                  placeholder="Detalla qué correcciones debe aplicar el analista antes de volver a solicitar V°B°..."
+                  placeholder={
+                    rejectionReason === 'Tarifa'
+                      ? 'Detalla la inconsistencia de tarifas para revisión y ajuste por el equipo de Pricing...'
+                      : 'Detalla qué correcciones debe aplicar el analista antes de volver a solicitar V°B°...'
+                  }
                   rows={2}
                   className="w-full p-2.5 text-xs bg-white dark:bg-slate-800 border border-gray-200 dark:border-white/10 rounded-xl text-gray-800 dark:text-gray-200 focus:border-red-600 focus:ring-2 focus:ring-red-600/10 outline-none resize-none"
                 />
