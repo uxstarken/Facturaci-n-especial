@@ -2319,7 +2319,7 @@ export function PricingDashboard() {
                   <div className="space-y-3.5 my-auto">
                     {[
                       { motivo: 'Descuento no estipulado en anexo', count: 9, pct: 36, color: 'bg-purple-600' },
-                      { motivo: 'Diferencia en recubitaje / medidas SKU', count: 7, pct: 28, color: 'bg-indigo-600' },
+                      { motivo: 'Diferencia en medidas / medidas SKU', count: 7, pct: 28, color: 'bg-indigo-600' },
                       { motivo: 'Tarifario marco vencido / sin adenda', count: 5, pct: 20, color: 'bg-amber-500' },
                       { motivo: 'Recargo zona extrema no configurado', count: 4, pct: 16, color: 'bg-rose-500' },
                     ].map((m, idx) => (
@@ -2363,7 +2363,7 @@ export function PricingDashboard() {
                     {[
                       { nombre: 'Minera Escondida Ltda.', rut: '77.890.123-4', incidencias: 7, tasa: '14.3%', kam: 'Gonzalo Valdés', causa: 'Tarifario marco vencido' },
                       { nombre: 'Falabella Retail S.A.', rut: '76.123.456-7', incidencias: 5, tasa: '11.9%', kam: 'Cristián Peña', causa: 'Descuento escalonado >15%' },
-                      { nombre: 'Ripley Corp S.A.', rut: '81.345.678-9', incidencias: 4, tasa: '14.8%', kam: 'Cristián Peña', causa: 'Diferencia recubitaje SKU' },
+                      { nombre: 'Ripley Corp S.A.', rut: '81.345.678-9', incidencias: 4, tasa: '14.8%', kam: 'Cristián Peña', causa: 'Diferencia medidas SKU' },
                       { nombre: 'Cencosud Retail S.A.', rut: '96.543.210-K', incidencias: 3, tasa: '10.0%', kam: 'Camila Rojas', causa: 'Descuento no estipulado' },
                     ].map((cli, idx) => (
                       <div
@@ -4319,7 +4319,7 @@ export function PricingDashboard() {
                   {formatCurrency(6800000)}
                 </div>
                 <div className="text-xs text-red-800/90 dark:text-red-300/90">
-                  <strong>Motivo de rechazo:</strong> {selectedProformaDiff.motivoRechazoPrincipal || 'Diferencia en recubitaje / medidas de SKUs volumétricos'}
+                  <strong>Motivo de rechazo:</strong> {selectedProformaDiff.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos'}
                 </div>
                 <p className="text-[11px] text-gray-500 dark:text-gray-400 italic">
                   Obs: El cliente indica que 14 bultos fueron clasificados como Sobredimensión cuando correspondía Tarifa Estándar.
@@ -4492,7 +4492,7 @@ export function PricingDashboard() {
                   {selectedProformaResolucion.motivoRechazoPrincipal ||
                     selectedProformaResolucion.motivoRechazoPricing ||
                     selectedProformaResolucion.historialVersiones?.[0]?.motivo ||
-                    'Discrepancia en recubitaje o tarifa especial'}
+                    'Discrepancia en medidas o tarifa especial'}
                 </p>
               </div>
 

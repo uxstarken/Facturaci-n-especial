@@ -188,7 +188,7 @@ function EjecutivoDashboardContent() {
                 motivo:
                   h.motivo ||
                   (h.version === 'v1'
-                    ? 'Diferencia en recubitaje / medidas de SKUs'
+                    ? 'Diferencia en medidas / medidas de SKUs'
                     : 'Rechazo comercial por cliente / Ajuste de medidas'),
                 respaldoCorreoUrl: h.respaldoCorreoUrl || '/demo_email_rechazado.png',
               }));
@@ -1147,7 +1147,7 @@ function EjecutivoDashboardContent() {
                                     hist.motivo ||
                                     (esAnterior
                                       ? hist.version === 'v1'
-                                        ? 'Diferencia en recubitaje / medidas de SKUs'
+                                        ? 'Diferencia en medidas / medidas de SKUs'
                                         : 'Rechazo comercial por cliente / Ajuste de medidas'
                                       : undefined);
                                   const respaldoUrl =

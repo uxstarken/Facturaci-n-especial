@@ -806,7 +806,7 @@ export default function AuditoriaPage() {
                   {formatCurrency(financialMetrics.maxVariacionMonto)}
                 </div>
                 <p className="text-[11px] text-gray-500 mt-1 truncate" title={financialMetrics.maxVariacionCliente}>
-                  {financialMetrics.maxVariacionCliente} (Recubitaje y medidas SKU).
+                  {financialMetrics.maxVariacionCliente} (Medidas y medidas SKU).
                 </p>
               </div>
             </div>
@@ -829,7 +829,7 @@ export default function AuditoriaPage() {
                 <div>
                   <div className="flex justify-between text-xs font-medium mb-1">
                     <span className="text-gray-700 dark:text-gray-300">
-                      1. Diferencia en recubitaje / medidas de SKUs
+                      1. Diferencia en medidas / medidas de SKUs
                     </span>
                     <strong className="text-purple-700 dark:text-purple-300">42% (14 casos)</strong>
                   </div>

@@ -1005,7 +1005,7 @@ function EditarProformaContent() {
                   <div>
                     <strong className="block font-bold">Motivo del rechazo del cliente:</strong>
                     <p className="text-micro text-rose-800 dark:text-rose-300 mt-0.5">
-                      Diferencia en recubitaje / medidas de SKUs. Requiere recalcular con medidas verificadas.
+                      Diferencia en medidas / medidas de SKUs. Requiere recalcular con medidas verificadas.
                     </p>
                   </div>
                 </div>

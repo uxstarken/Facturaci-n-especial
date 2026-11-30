@@ -27,7 +27,7 @@ interface RespuestaClienteModalProps {
 
 const MOTIVOS_RECHAZO_PREDETERMINADOS = [
   'Inconsistencia en Tarifas / Descuentos negociados (Precio)',
-  'Diferencia en recubitaje / medidas de SKUs (Medidas/Cubitaje)',
+  'Diferencia en medidas / medidas de SKUs (Medidas/Cubitaje)',
 ];
 
 export function RespuestaClienteModal({
@@ -55,7 +55,6 @@ export function RespuestaClienteModal({
 
   const conteoActual = proforma.conteoRechazos || 0;
   const esPorMedidas =
-    motivoRechazoSelect.toLowerCase().includes('recubitaje') ||
     motivoRechazoSelect.toLowerCase().includes('medidas');
   const esPorPrecio =
     motivoRechazoSelect.toLowerCase().includes('tarifas') ||
@@ -488,7 +487,7 @@ export function RespuestaClienteModal({
 
             <div className="space-y-2 text-body text-gray-700 dark:text-gray-300 bg-purple-50/50 dark:bg-white/5 p-3.5 rounded-xl border border-purple-100 dark:border-white/5 text-caption leading-relaxed">
               <p>
-                El cliente rechazó la proforma por <strong>diferencias en recubitaje o medidas de SKUs</strong>.
+                El cliente rechazó la proforma por <strong>diferencias en medidas o medidas de SKUs</strong>.
               </p>
               <p>
                 Para solucionar este caso, debes <strong>descargar la planilla</strong> de diferencias y realizar el proceso de <strong>actualización de proforma</strong> (validación por SKU).

@@ -1150,7 +1150,7 @@ export default function AprobacionesPage() {
                   required
                   options={[
                     'Inconsistencia en tarifas / descuentos',
-                    'Diferencia en recubitaje / medidas de SKUs',
+                    'Diferencia en medidas / medidas de SKUs',
                     'Error en la selección de cuentas corrientes',
                     'Falta de respaldo de orden de compra',
                     'Requiere derivación a negociación KAM',

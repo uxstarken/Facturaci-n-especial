@@ -318,7 +318,7 @@ function DashboardFiltersPanel({
                     placeholder=""
                     options={[
                       { value: 'todos', label: 'Todos los motivos' },
-                      { value: 'Diferencia en recubitaje / medidas de SKUs', label: 'Diferencia en recubitaje' },
+                      { value: 'Diferencia en medidas / medidas de SKUs', label: 'Diferencia en medidas' },
                       { value: 'Inconsistencia en Tarifas / Descuentos negociados', label: 'Inconsistencia en tarifas' },
                       { value: 'Discrepancia comercial no resuelta en V3', label: 'Discrepancia en V3' },
                     ]}
@@ -832,7 +832,7 @@ export function JefeDashboard() {
                   </span>
                 </div>
                 <p className="text-[11px] text-gray-700 dark:text-gray-300 italic pl-5 bg-white/70 dark:bg-slate-900/60 p-2 rounded-lg border border-purple-100/60 dark:border-white/5">
-                  &quot;{prevVersion?.motivo || p.motivoRechazoPrincipal || 'Diferencia en recubitaje / medidas de SKUs volumétricos'}&quot;
+                  &quot;{prevVersion?.motivo || p.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos'}&quot;
                 </p>
               </div>
             )}
@@ -980,7 +980,13 @@ export function JefeDashboard() {
       if (filters.ejecutivoId !== 'todos' && p.ejecutivoId !== filters.ejecutivoId) return false;
       if (filters.estadoProforma !== 'todos' && p.estado !== filters.estadoProforma) return false;
       if (filters.version !== 'todos' && p.versionActual !== filters.version) return false;
-      if (filters.motivoRechazo !== 'todos' && p.motivoRechazoPrincipal !== filters.motivoRechazo) return false;
+      if (filters.motivoRechazo !== 'todos') {
+        if (filters.motivoRechazo === 'Diferencia en medidas / medidas de SKUs' || filters.motivoRechazo === 'Diferencia en medidas') {
+          if (!p.motivoRechazoPrincipal?.toLowerCase().includes('medida')) return false;
+        } else if (p.motivoRechazoPrincipal !== filters.motivoRechazo) {
+          return false;
+        }
+      }
 
       if (filters.resultadoAprobacion !== 'todos') {
         if (filters.resultadoAprobacion === 'Aprobada' && !p.estado.includes('Aprobada') && p.estado !== 'Facturado') {
@@ -2557,7 +2563,7 @@ export function JefeDashboard() {
                   required
                   options={[
                     'Inconsistencia en tarifas / descuentos',
-                    'Diferencia en recubitaje / medidas de SKUs',
+                    'Diferencia en medidas / medidas de SKUs',
                     'Error en la selección de cuentas corrientes',
                     'Falta de respaldo de orden de compra',
                     'Requiere derivación a negociación KAM',
