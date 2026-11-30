@@ -38,6 +38,7 @@ import {
   Eye,
   Pencil,
   Download,
+  Upload,
 } from 'lucide-react';
 import { MOCK_PROFORMAS, MOCK_EXECUTIVES, MOCK_CLIENTS, MOCK_AUDIT } from '@/lib/mock-data';
 import { DashboardFiltersState, Proforma } from '@/lib/types';
@@ -569,6 +570,8 @@ export function JefeDashboard() {
 
   // Modal para Doble Validación de Aprobación (Aceptar Proforma)
   const [approvingProforma, setApprovingProforma] = useState<Proforma | null>(null);
+  const [jefaturaAutoriza, setJefaturaAutoriza] = useState('');
+  const [evidenciaFile, setEvidenciaFile] = useState<File | null>(null);
 
   // Modal para Comparador de Versiones (Diff)
   const [comparingProforma, setComparingProforma] = useState<Proforma | null>(null);
@@ -2415,89 +2418,165 @@ export function JefeDashboard() {
       {/* ========================================================================= */}
       {/* MODAL: DOBLE VALIDACIÓN - ACEPTAR / APROBAR PROFORMA                       */}
       {/* ========================================================================= */}
-      {approvingProforma && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 p-5 max-w-lg w-full max-h-[95vh] overflow-y-auto shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-200">
-            {/* Cabecera del modal */}
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 pb-2.5">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold">
+      {approvingProforma && (() => {
+        const superaMontoMaximo = (approvingProforma.monto || 0) > 5000000;
+        const isAprobarDisabled = Boolean(superaMontoMaximo && (!jefaturaAutoriza || !evidenciaFile));
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 p-5 max-w-lg w-full max-h-[95vh] overflow-y-auto shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-200">
+              {/* Cabecera del modal */}
+              <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/10 pb-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold">
+                    <Check className="w-4 h-4 stroke-[2.5]" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                      ¿Estás seguro de aceptar la proforma?
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApprovingProforma(null);
+                    setJefaturaAutoriza('');
+                    setEvidenciaFile(null);
+                  }}
+                  className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Ficha resumen: ID de la proforma, Cliente y Analista */}
+              <div className="p-3 bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 rounded-xl space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-500 dark:text-gray-400 font-bold">ID proforma:</span>
+                  <span className="font-mono font-bold text-purple-700 dark:text-purple-300">
+                    {approvingProforma.id}
+                  </span>
+                </div>
+                <div className="flex items-start justify-between text-xs gap-2">
+                  <span className="text-gray-500 dark:text-gray-400 font-bold shrink-0">Cliente / razón social:</span>
+                  <span className="font-bold text-gray-900 dark:text-white text-right">
+                    {approvingProforma.cliente}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-500 dark:text-gray-400 font-bold">Analista responsable:</span>
+                  <span className="font-semibold text-purple-700 dark:text-purple-300">
+                    {approvingProforma.ejecutivoNombre || 'Ana Valenzuela'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-purple-100/60 dark:border-white/5">
+                  <span className="text-gray-500 dark:text-gray-400 font-bold">Monto actual:</span>
+                  <span className="font-mono font-black text-gray-900 dark:text-white">
+                    {approvingProforma.montoFormatted}
+                  </span>
+                </div>
+              </div>
+
+              {/* Si supera $5.000.000 -> Inputs de Jefatura que autoriza y Evidencia de la aprobación */}
+              {superaMontoMaximo && (
+                <div className="space-y-3 pt-1">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                      Jefatura que autoriza: *
+                    </label>
+                    <CustomSelect
+                      value={jefaturaAutoriza}
+                      onChange={(val) => setJefaturaAutoriza(val)}
+                      placeholder="-- Seleccionar jefatura --"
+                      options={[
+                        { value: 'Francisco Cruz', label: 'Francisco Cruz' },
+                      ]}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                      Evidencia de la aprobación: *
+                    </label>
+                    {evidenciaFile ? (
+                      <div className="flex items-center justify-between p-2.5 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/50 rounded-xl text-xs">
+                        <div className="flex items-center gap-2 truncate min-w-0">
+                          <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                          <span className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                            {evidenciaFile.name}
+                          </span>
+                          <span className="text-[10px] text-gray-400 shrink-0">
+                            ({(evidenciaFile.size / 1024).toFixed(1)} KB)
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setEvidenciaFile(null)}
+                          className="p-1 text-gray-400 hover:text-red-500 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                          title="Quitar archivo"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-2 p-3 bg-gray-50 dark:bg-slate-800/60 border border-dashed border-gray-300 dark:border-white/20 hover:border-purple-500 dark:hover:border-purple-400 rounded-xl cursor-pointer transition-colors group">
+                        <Upload className="w-4 h-4 text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors" />
+                        <span className="text-xs text-gray-600 dark:text-gray-400 group-hover:text-purple-700 dark:group-hover:text-purple-300 font-medium">
+                          Cargar evidencia (PDF o imagen)
+                        </span>
+                        <input
+                          type="file"
+                          accept=".pdf,image/png,image/jpeg,image/jpg"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) setEvidenciaFile(file);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Botones de acción: Cancelar (rojo secundario con contorno y texto) y Sí, aceptar (verde) */}
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApprovingProforma(null);
+                    setJefaturaAutoriza('');
+                    setEvidenciaFile(null);
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={isAprobarDisabled}
+                  onClick={() => {
+                    handleAprobarProforma(approvingProforma.id);
+                    setApprovingProforma(null);
+                    setJefaturaAutoriza('');
+                    setEvidenciaFile(null);
+                  }}
+                  className={cn(
+                    "px-4 py-1.5 text-xs font-bold rounded-xl text-white shadow-xs transition-colors flex items-center gap-1.5",
+                    isAprobarDisabled
+                      ? "bg-gray-300 dark:bg-slate-700 text-gray-500 dark:text-gray-400 cursor-not-allowed"
+                      : "bg-emerald-600 hover:bg-emerald-700 cursor-pointer"
+                  )}
+                >
                   <Check className="w-4 h-4 stroke-[2.5]" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                    ¿Estás seguro de aceptar la proforma?
-                  </h3>
-                  <p className="text-[11px] text-gray-500">
-                    Doble validación de autorización comercial y V°B° de jefatura
-                  </p>
-                </div>
+                  <span>Sí, aceptar</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setApprovingProforma(null)}
-                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Ficha resumen: ID de la proforma, Cliente y Ejecutivo */}
-            <div className="p-3 bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 rounded-xl space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400 font-bold">ID proforma:</span>
-                <span className="font-mono font-bold text-purple-700 dark:text-purple-300">
-                  {approvingProforma.id}
-                </span>
-              </div>
-              <div className="flex items-start justify-between text-xs gap-2">
-                <span className="text-gray-500 dark:text-gray-400 font-bold shrink-0">Cliente / razón social:</span>
-                <span className="font-bold text-gray-900 dark:text-white text-right">
-                  {approvingProforma.cliente}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400 font-bold">Analista responsable:</span>
-                <span className="font-semibold text-purple-700 dark:text-purple-300">
-                  {approvingProforma.ejecutivoNombre || 'Ana Valenzuela'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs pt-1 border-t border-purple-100/60 dark:border-white/5">
-                <span className="text-gray-500 dark:text-gray-400 font-bold">Monto actual:</span>
-                <span className="font-mono font-black text-gray-900 dark:text-white">
-                  {approvingProforma.montoFormatted}
-                </span>
-              </div>
-            </div>
-
-            <p className="text-xs text-gray-600 dark:text-gray-400">
-              Al confirmar, se otorgará formalmente el V°B° de jefatura y la proforma quedará autorizada para continuar con el ciclo de facturación.
-            </p>
-
-            {/* Botones de acción: Cancelar (rojo secundario con contorno y texto) y Sí, aceptar (verde) */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
-              <button
-                type="button"
-                onClick={() => setApprovingProforma(null)}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition-colors cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  handleAprobarProforma(approvingProforma.id);
-                  setApprovingProforma(null);
-                }}
-                className="px-4 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-              >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Sí, aceptar</span>
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* MODAL: DOBLE VALIDACIÓN - RECHAZAR / DEVOLVER PROFORMA                    */}
