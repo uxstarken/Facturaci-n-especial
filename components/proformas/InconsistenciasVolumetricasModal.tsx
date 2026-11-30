@@ -78,9 +78,9 @@ export const InconsistenciasVolumetricasModal: React.FC<InconsistenciasVolumetri
           <button
             type="button"
             onClick={onDownload}
-            className="p-2.5 bg-white dark:bg-slate-900/50 border border-purple-200 dark:border-white/10 hover:border-purple-600 rounded-xl text-xs font-bold text-purple-900 dark:text-purple-200 hover:bg-purple-50 transition-all flex items-center justify-center gap-2 shadow-2xs group cursor-pointer"
+            className="p-2.5 bg-purple-100 hover:bg-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-600 border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-xs font-bold text-purple-700 hover:text-white dark:text-purple-300 dark:hover:text-white transition-all flex items-center justify-center gap-2 shadow-2xs group cursor-pointer"
           >
-            <Download className="w-4 h-4 text-purple-600 group-hover:scale-110 transition-transform" />
+            <Download className="w-4 h-4 text-purple-700 group-hover:text-white group-hover:scale-110 transition-all" />
             <span>Descargar proforma</span>
           </button>
 

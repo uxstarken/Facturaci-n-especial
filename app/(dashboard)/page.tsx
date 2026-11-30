@@ -1278,9 +1278,9 @@ function EjecutivoDashboardContent() {
                                           <button
                                             type="button"
                                             onClick={() => handleDescargarVersion(p.id, hist.version)}
-                                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-purple-50 dark:bg-purple-900/30 hover:bg-purple-600 hover:text-white text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-lg text-micro font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
+                                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-lg text-micro font-bold transition-all shadow-2xs cursor-pointer active:scale-95 group"
                                           >
-                                            <Download className="w-3.5 h-3.5" />
+                                            <Download className="w-3.5 h-3.5 transition-colors" />
                                             <span>Descargar Proforma ({hist.version.toUpperCase()})</span>
                                           </button>
                                         </div>

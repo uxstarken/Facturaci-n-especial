@@ -243,9 +243,9 @@ export function TrazabilidadModal({ proforma, onClose }: TrazabilidadModalProps)
                     <button
                       type="button"
                       onClick={() => handleDescargarProformaVersion(item.version)}
-                      className="text-[11px] font-bold text-purple-700 dark:text-purple-300 hover:text-purple-900 hover:underline inline-flex items-center gap-1.5 cursor-pointer py-0.5"
+                      className="px-2.5 py-1 bg-purple-100 hover:bg-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-600 text-purple-700 hover:text-white dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5 transition-colors" />
                       <span>Descargar proforma ({item.version.toUpperCase()})</span>
                     </button>
                   </div>

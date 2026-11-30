@@ -1525,9 +1525,9 @@ function EditarProformaContent() {
                   <button
                     type="button"
                     onClick={handleDescargarNuevaProforma}
-                    className="w-full sm:w-auto px-5 py-3 bg-white dark:bg-slate-700 border border-purple-200 dark:border-white/10 hover:bg-purple-50 text-purple-700 dark:text-purple-300 rounded-xl text-body font-bold transition-all shadow-2xs inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full sm:w-auto px-5 py-3 bg-purple-100 hover:bg-purple-700 hover:border-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-600 border border-purple-200 dark:border-purple-800/60 text-purple-700 hover:text-white dark:text-purple-300 dark:hover:text-white rounded-xl text-body font-bold transition-all shadow-2xs inline-flex items-center justify-center gap-2 cursor-pointer group"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="w-4 h-4 transition-colors" />
                     <span>Descargar nueva proforma (.xlsx)</span>
                   </button>
 

@@ -1204,10 +1204,10 @@ export default function AuditoriaPage() {
                                 versionModalData.clientName
                               )
                             }
-                            className="px-2.5 py-1 bg-gray-100 hover:bg-purple-100 dark:bg-slate-800 dark:hover:bg-purple-900/50 text-gray-700 hover:text-purple-700 dark:text-gray-300 dark:hover:text-purple-300 border border-gray-200 dark:border-white/10 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="px-2.5 py-1 bg-purple-100 hover:bg-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-600 text-purple-700 hover:text-white dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs group"
                             title={`Descargar versión ${ver.version} en formato CSV`}
                           >
-                            <Download className="w-3.5 h-3.5" />
+                            <Download className="w-3.5 h-3.5 transition-colors" />
                             <span>Descargar {ver.version}</span>
                           </button>
                         </div>

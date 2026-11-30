@@ -1809,10 +1809,10 @@ export function JefeDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleDescargarProforma(p)}
-                                  className="p-1.5 rounded-lg border border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer shadow-2xs"
+                                  className="p-1.5 rounded-lg border border-purple-200/80 dark:border-purple-800/60 bg-purple-100/80 hover:bg-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-600 text-purple-700 hover:text-white dark:text-purple-300 dark:hover:text-white transition-all cursor-pointer shadow-2xs group"
                                   title="Descargar proforma (PDF / Excel)"
                                 >
-                                  <Download className="w-3.5 h-3.5" />
+                                  <Download className="w-3.5 h-3.5 transition-colors" />
                                 </button>
 
                                 {/* 5. Icono Chevron para desplegar información extendida */}
@@ -2018,10 +2018,10 @@ export function JefeDashboard() {
                                   <button
                                     type="button"
                                     onClick={() => handleDescargarProforma(p)}
-                                    className="p-1.5 rounded-lg border border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer shadow-2xs"
+                                    className="p-1.5 rounded-lg border border-purple-200/80 dark:border-purple-800/60 bg-purple-100/80 hover:bg-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-600 text-purple-700 hover:text-white dark:text-purple-300 dark:hover:text-white transition-all cursor-pointer shadow-2xs group"
                                     title="Descargar proforma (PDF / Excel)"
                                   >
-                                    <Download className="w-3.5 h-3.5" />
+                                    <Download className="w-3.5 h-3.5 transition-colors" />
                                   </button>
 
                                   {/* 5. Icono Chevron para desplegar información extendida */}
