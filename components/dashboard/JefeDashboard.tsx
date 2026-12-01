@@ -2289,11 +2289,6 @@ export function JefeDashboard() {
                       ({kpiFilteredProformas.length} proformas)
                     </span>
                   </div>
-                  {kpiFilter !== 'pendientes_facturar' && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.
-                    </p>
-                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {kpiFilter === 'pendientes_facturar' && (
@@ -2671,9 +2666,6 @@ export function JefeDashboard() {
                     <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                     Resultados de búsqueda y filtros dinámicos
                   </h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    Listado sincronizado en tiempo real según los filtros y términos de búsqueda seleccionados arriba.
-                  </p>
                 </div>
                 <button
                   type="button"
