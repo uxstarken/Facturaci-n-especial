@@ -120,6 +120,12 @@ export interface Proforma {
   observacionFacturacion?: string;
   pendienteFacturacion?: boolean;
   tipoServicio?: TipoServicioFacturacion;
+  castigada?: boolean;
+  estadoFacturacion?: 'No facturable';
+  fechaCastigo?: string;
+  usuarioCastigo?: string;
+  evidenciaCastigoNombre?: string;
+  evidenciaCastigoUrl?: string;
 
   // Campos Pricing & Tarifas
   servicio?: string;

@@ -42,6 +42,8 @@ import {
   Paperclip,
   FileClock,
   AlertCircle,
+  Ban,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { MOCK_PROFORMAS, MOCK_EXECUTIVES, MOCK_CLIENTS, MOCK_AUDIT } from '@/lib/mock-data';
 import { DashboardFiltersState, Proforma, TipoServicioFacturacion } from '@/lib/types';
@@ -274,8 +276,8 @@ function DashboardFiltersPanel({
             const estados = Array.isArray(filters.estadoProforma)
               ? filters.estadoProforma.filter((e) => e !== 'todos' && e !== '')
               : filters.estadoProforma && filters.estadoProforma !== 'todos'
-              ? [filters.estadoProforma]
-              : [];
+                ? [filters.estadoProforma]
+                : [];
             return estados.map((est) => (
               <span
                 key={est}
@@ -400,8 +402,8 @@ function DashboardFiltersPanel({
                       Array.isArray(filters.estadoProforma)
                         ? filters.estadoProforma
                         : filters.estadoProforma && filters.estadoProforma !== 'todos'
-                        ? [filters.estadoProforma]
-                        : []
+                          ? [filters.estadoProforma]
+                          : []
                     }
                     onChange={(vals) => setFilters((prev) => ({ ...prev, estadoProforma: vals }))}
                     placeholder="Todos los estados"
@@ -708,6 +710,11 @@ export function JefeDashboard() {
   // Modal para Comparador de Versiones (Diff)
   const [comparingProforma, setComparingProforma] = useState<Proforma | null>(null);
 
+  // Modal para Castigar OF (Pendientes por Facturar)
+  const [punishingProforma, setPunishingProforma] = useState<Proforma | null>(null);
+  const [castigoEvidenciaFile, setCastigoEvidenciaFile] = useState<File | null>(null);
+  const [castigoEvidenciaPreviewUrl, setCastigoEvidenciaPreviewUrl] = useState<string | null>(null);
+
   // Modal para Ver Evidencia de Rechazo Adjunta
   const [previewEvidencia, setPreviewEvidencia] = useState<{
     proformaId: string;
@@ -917,6 +924,60 @@ export function JefeDashboard() {
     );
   };
 
+  // Handler: Confirmar Castigar OF (marcar como No facturable)
+  const handleConfirmCastigarOF = () => {
+    if (!punishingProforma) return;
+    const proformaId = punishingProforma.id;
+    const nowStr = new Date().toLocaleString('es-CL');
+    const evidenciaNombre = castigoEvidenciaFile?.name;
+    const evidenciaUrl = castigoEvidenciaPreviewUrl || undefined;
+
+    setProformas((prev) =>
+      prev.map((p) =>
+        p.id === proformaId
+          ? {
+              ...p,
+              castigada: true,
+              estadoFacturacion: 'No facturable',
+              fechaCastigo: nowStr,
+              usuarioCastigo: user?.name || 'Carlos Muñoz (Jefatura)',
+              evidenciaCastigoNombre: evidenciaNombre,
+              evidenciaCastigoUrl: evidenciaUrl,
+            }
+          : p
+      )
+    );
+
+    MOCK_AUDIT.unshift({
+      id: `a-${Date.now()}`,
+      ts: nowStr,
+      fechaHora: nowStr,
+      usuario: user?.name || 'Carlos Muñoz',
+      rol: 'Jefatura',
+      accion: 'Cambio de Estado',
+      recurso: proformaId,
+      objetoAfectado: `${punishingProforma.cliente} (${proformaId})`,
+      estadoAnterior: 'Pendiente por facturar',
+      estadoNuevo: 'No facturable',
+      version: punishingProforma.versionActual || 'v1',
+      motivoObservaciones: evidenciaNombre
+        ? `OF castigada por Jefatura (No facturable). Respaldo adjunto: ${evidenciaNombre}.`
+        : 'OF castigada por Jefatura (No facturable). Sin respaldo adjunto.',
+      ip: '10.0.2.12',
+    });
+
+    showToast(
+      `La OF ${proformaId} fue castigada y marcada con estado interno "No facturable".`,
+      'warning',
+      5000,
+      'OF Castigada (No facturable)'
+    );
+
+    setPunishingProforma(null);
+    setCastigoEvidenciaFile(null);
+    setCastigoEvidenciaPreviewUrl(null);
+  };
+
   // Handler: Exportar Proformas a PDF
   const handleExportarProformasPDF = (
     proformasToExport: Proforma[],
@@ -929,24 +990,24 @@ export function JefeDashboard() {
     const isPendientesFacturar = filenamePrefix.includes('pendientes_facturar');
     const columns = isPendientesFacturar
       ? [
-          { header: 'Nombre del Cliente', key: 'cliente', width: 2.5 },
-          { header: 'RUT', key: 'rut', width: 1.3 },
-          { header: 'Tipo de servicio', key: 'tipoServicio', width: 1.6, align: 'center' as const },
-          { header: 'Monto', key: 'montoFormatted', width: 1.5, align: 'right' as const },
-          { header: 'Observación', key: 'observacion', width: 3.2 },
-          { header: 'Periodo de entrega', key: 'periodoOF', width: 2.3, align: 'center' as const },
-        ]
+        { header: 'Nombre del Cliente', key: 'cliente', width: 2.5 },
+        { header: 'RUT', key: 'rut', width: 1.3 },
+        { header: 'Tipo de servicio', key: 'tipoServicio', width: 1.6, align: 'center' as const },
+        { header: 'Monto', key: 'montoFormatted', width: 1.5, align: 'right' as const },
+        { header: 'Observación', key: 'observacion', width: 3.2 },
+        { header: 'Periodo de entrega', key: 'periodoOF', width: 2.3, align: 'center' as const },
+      ]
       : [
-          { header: 'ID Proforma', key: 'id', width: 1.3 },
-          { header: 'Cliente / Razón Social', key: 'cliente', width: 2.5 },
-          { header: 'RUT', key: 'rut', width: 1.3 },
-          { header: 'Analista Responsable', key: 'ejecutivoNombre', width: 1.8 },
-          { header: 'Monto', key: 'montoFormatted', width: 1.4, align: 'right' as const },
-          { header: 'Versión', key: 'versionActual', width: 0.9, align: 'center' as const },
-          { header: 'Supervisión V°B°', key: 'estadoSupervision', width: 1.6, align: 'center' as const },
-          { header: 'Estado Comercial', key: 'estado', width: 1.8 },
-          { header: 'Fecha Emisión', key: 'fecha', width: 1.6 },
-        ];
+        { header: 'ID Proforma', key: 'id', width: 1.3 },
+        { header: 'Cliente / Razón Social', key: 'cliente', width: 2.5 },
+        { header: 'RUT', key: 'rut', width: 1.3 },
+        { header: 'Analista Responsable', key: 'ejecutivoNombre', width: 1.8 },
+        { header: 'Monto', key: 'montoFormatted', width: 1.4, align: 'right' as const },
+        { header: 'Versión', key: 'versionActual', width: 0.9, align: 'center' as const },
+        { header: 'Supervisión V°B°', key: 'estadoSupervision', width: 1.6, align: 'center' as const },
+        { header: 'Estado Comercial', key: 'estado', width: 1.8 },
+        { header: 'Fecha Emisión', key: 'fecha', width: 1.6 },
+      ];
 
     const ok = exportTableToPDF({
       filename,
@@ -962,8 +1023,8 @@ export function JefeDashboard() {
           value: Array.isArray(filters.estadoProforma)
             ? (filters.estadoProforma.filter((e) => e !== 'todos' && e !== '').join(', ') || 'TODOS')
             : filters.estadoProforma && filters.estadoProforma !== 'todos'
-            ? filters.estadoProforma
-            : 'TODOS',
+              ? filters.estadoProforma
+              : 'TODOS',
         },
       ],
       columns,
@@ -1146,7 +1207,18 @@ export function JefeDashboard() {
                     {p.estado}
                   </span>
                 )}
+                {p.castigada && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 shadow-2xs">
+                    <Ban className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                    <span>{p.estadoFacturacion || 'No facturable'}</span>
+                  </span>
+                )}
               </div>
+              {p.castigada && p.fechaCastigo && (
+                <span className="text-[10px] text-rose-700 dark:text-rose-300 font-semibold">
+                  Castigada el {p.fechaCastigo} · {p.usuarioCastigo || 'Jefatura'}
+                </span>
+              )}
             </div>
 
             {/* Observación de facturación (desplegada desde la tabla de Pendientes por facturar) */}
@@ -1161,6 +1233,42 @@ export function JefeDashboard() {
                     p.motivoRechazoPrincipal ||
                     'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.'}
                 </p>
+              </div>
+            )}
+
+            {/* Respaldo de castigo de OF (si fue castigada y se adjuntó imagen de respaldo) */}
+            {p.castigada && p.evidenciaCastigoNombre && (
+              <div className="p-3 bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/50 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+                    <ImageIcon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 block">
+                      Respaldo de castigo OF (No facturable)
+                    </span>
+                    <span className="font-bold text-gray-900 dark:text-gray-100 truncate block">
+                      {p.evidenciaCastigoNombre}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewEvidencia({
+                      proformaId: p.id,
+                      cliente: p.cliente,
+                      version: (p.versionActual || 'v1').toUpperCase(),
+                      motivo: 'OF castigada por Jefatura — Estado interno: No facturable',
+                      nombreArchivo: p.evidenciaCastigoNombre || 'respaldo_castigo.png',
+                      url: p.evidenciaCastigoUrl,
+                    })
+                  }
+                  className="px-3 py-1.5 bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white dark:bg-rose-950/60 dark:hover:bg-rose-600 dark:text-rose-300 dark:hover:text-white border border-rose-200 hover:border-rose-600 dark:border-rose-800/60 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-2xs"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Ver respaldo</span>
+                </button>
               </div>
             )}
 
@@ -2212,18 +2320,17 @@ export function JefeDashboard() {
                     onClick={() =>
                       handleExportarProformasPDF(
                         kpiFilteredProformas,
-                        `Proformas - ${
-                          kpiFilter === 'aprobadas'
-                            ? 'Aprobadas y Facturadas'
-                            : kpiFilter === 'revision'
+                        `Proformas - ${kpiFilter === 'aprobadas'
+                          ? 'Aprobadas y Facturadas'
+                          : kpiFilter === 'revision'
                             ? 'Pendientes de Autorización V°B°'
                             : kpiFilter === 'rechazadas'
-                            ? 'En Rechazo o Derivadas a KAM'
-                            : kpiFilter === 'facturadas'
-                            ? 'Facturadas en SAP'
-                            : kpiFilter === 'pendientes_facturar'
-                            ? 'Pendientes por Facturar'
-                            : 'Reporte'
+                              ? 'En Rechazo o Derivadas a KAM'
+                              : kpiFilter === 'facturadas'
+                                ? 'Facturadas en SAP'
+                                : kpiFilter === 'pendientes_facturar'
+                                  ? 'Pendientes por Facturar'
+                                  : 'Reporte'
                         }`,
                         `Reporte_Proformas_${kpiFilter}`
                       )
@@ -2356,6 +2463,25 @@ export function JefeDashboard() {
                               {/* 5. Acciones */}
                               <td className={cn("py-3 px-3 text-right", isExpanded && "border-r-2 border-r-sky-300 dark:border-r-sky-700/50 border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
                                 <div className="flex items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={Boolean(p.castigada)}
+                                    onClick={() => {
+                                      if (p.castigada) return;
+                                      setPunishingProforma(p);
+                                      setCastigoEvidenciaFile(null);
+                                      setCastigoEvidenciaPreviewUrl(null);
+                                    }}
+                                    className={cn(
+                                      'p-1.5 rounded-lg border transition-all shadow-2xs',
+                                      p.castigada
+                                        ? 'border-gray-200/80 dark:border-white/10 bg-gray-100/70 dark:bg-slate-800/40 text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-60'
+                                        : 'border-rose-200/80 dark:border-rose-900/50 bg-rose-50/80 hover:bg-rose-600 dark:bg-rose-950/60 dark:hover:bg-rose-600 text-rose-600 hover:text-white dark:text-rose-400 dark:hover:text-white cursor-pointer'
+                                    )}
+                                    title={p.castigada ? 'OF ya castigada (No facturable)' : 'Castigar OF'}
+                                  >
+                                    <Ban className="w-3.5 h-3.5" />
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => handleDescargarProforma(p)}
@@ -3710,43 +3836,54 @@ export function JefeDashboard() {
                 </div>
               </div>
 
-              {/* Simulación visual del correo/documento de rechazo recibido */}
-              <div className="border border-gray-200 dark:border-white/10 rounded-xl p-3.5 bg-white dark:bg-slate-900 space-y-2.5 text-xs shadow-inner">
-                <div className="text-[11px] border-b border-gray-100 dark:border-white/10 pb-2 space-y-1 text-gray-600 dark:text-gray-400">
-                  <div className="flex gap-2">
-                    <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">De:</strong>
-                    <span className="truncate">notificaciones@cliente.cl &lt;operaciones@{previewEvidencia.cliente.toLowerCase().replace(/[^a-z0-9]/g, '')}.cl&gt;</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">Para:</strong>
-                    <span>facturacion.especial@starken.cl</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">Asunto:</strong>
-                    <span className="font-semibold text-gray-900 dark:text-gray-100">
-                      Rechazo formal de Proforma {previewEvidencia.proformaId} - Solicitud de corrección
-                    </span>
-                  </div>
+              {/* Vista previa: Imagen adjunta real si existe URL, o simulación visual de correo */}
+              {previewEvidencia.url ? (
+                <div className="border border-gray-200 dark:border-white/10 rounded-xl p-3 bg-gray-50 dark:bg-slate-950/60 flex flex-col items-center justify-center shadow-inner">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewEvidencia.url}
+                    alt={previewEvidencia.nombreArchivo}
+                    className="max-h-72 w-auto rounded-lg border border-gray-200 dark:border-white/10 object-contain shadow-xs"
+                  />
                 </div>
+              ) : (
+                <div className="border border-gray-200 dark:border-white/10 rounded-xl p-3.5 bg-white dark:bg-slate-900 space-y-2.5 text-xs shadow-inner">
+                  <div className="text-[11px] border-b border-gray-100 dark:border-white/10 pb-2 space-y-1 text-gray-600 dark:text-gray-400">
+                    <div className="flex gap-2">
+                      <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">De:</strong>
+                      <span className="truncate">notificaciones@cliente.cl &lt;operaciones@{previewEvidencia.cliente.toLowerCase().replace(/[^a-z0-9]/g, '')}.cl&gt;</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">Para:</strong>
+                      <span>facturacion.especial@starken.cl</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <strong className="text-gray-700 dark:text-gray-300 w-14 shrink-0">Asunto:</strong>
+                      <span className="font-semibold text-gray-900 dark:text-gray-100">
+                        Rechazo formal de Proforma {previewEvidencia.proformaId} - Solicitud de corrección
+                      </span>
+                    </div>
+                  </div>
 
-                <div className="text-[11px] text-gray-700 dark:text-gray-300 space-y-2 pt-1 leading-relaxed">
-                  <p>Estimado equipo de Facturación Especial Starken,</p>
-                  <p>
-                    Revisada la versión emitida de la proforma <strong>{previewEvidencia.proformaId}</strong> para <strong>{previewEvidencia.cliente}</strong>, informamos que no se encuentra autorizada debido a:
-                  </p>
-                  <blockquote className="p-2.5 bg-purple-50/70 dark:bg-purple-950/30 rounded-lg border-l-2 border-purple-500 text-purple-950 dark:text-purple-200 italic">
-                    &quot;{previewEvidencia.motivo}&quot;
-                  </blockquote>
-                  <p>
-                    Adjuntamos el presente comprobante con las mediciones y registros validados por nuestro equipo de logística para proceder con la versión corregida.
-                  </p>
-                  <p className="text-gray-500 text-[10px] pt-1">
-                    Saludos cordiales,<br />
-                    Área de Operaciones &amp; Control de Facturación<br />
-                    {previewEvidencia.cliente}
-                  </p>
+                  <div className="text-[11px] text-gray-700 dark:text-gray-300 space-y-2 pt-1 leading-relaxed">
+                    <p>Estimado equipo de Facturación Especial Starken,</p>
+                    <p>
+                      Revisada la versión emitida de la proforma <strong>{previewEvidencia.proformaId}</strong> para <strong>{previewEvidencia.cliente}</strong>, informamos que no se encuentra autorizada debido a:
+                    </p>
+                    <blockquote className="p-2.5 bg-purple-50/70 dark:bg-purple-950/30 rounded-lg border-l-2 border-purple-500 text-purple-950 dark:text-purple-200 italic">
+                      &quot;{previewEvidencia.motivo}&quot;
+                    </blockquote>
+                    <p>
+                      Adjuntamos el presente comprobante con las mediciones y registros validados por nuestro equipo de logística para proceder con la versión corregida.
+                    </p>
+                    <p className="text-gray-500 text-[10px] pt-1">
+                      Saludos cordiales,<br />
+                      Área de Operaciones &amp; Control de Facturación<br />
+                      {previewEvidencia.cliente}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Footer con acciones */}
@@ -3779,6 +3916,169 @@ export function JefeDashboard() {
                   <span>Descargar evidencia</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: CONFIRMACIÓN PARA CASTIGAR OF (MARCAR COMO NO FACTURABLE)          */}
+      {/* ========================================================================= */}
+      {punishingProforma && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-900/50 p-5 max-w-lg w-full max-h-[95vh] overflow-y-auto shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
+            {/* Encabezado */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <Ban className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-gray-900 dark:text-white">
+                    ¿Estás seguro de castigar esta OF?
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    La OF quedará marcada con estado interno <strong className="text-rose-700 dark:text-rose-400">No facturable</strong>.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPunishingProforma(null);
+                  setCastigoEvidenciaFile(null);
+                  setCastigoEvidenciaPreviewUrl(null);
+                }}
+                className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                title="Cerrar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Resumen de la OF */}
+            <div className="p-3 bg-gray-50/90 dark:bg-slate-800/60 border border-gray-200/80 dark:border-white/10 rounded-xl space-y-1.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-gray-500 dark:text-gray-400 font-bold">ID Proforma / OF:</span>
+                <span className="font-mono font-bold text-purple-700 dark:text-purple-300">
+                  {punishingProforma.id}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Cliente / razón social:</span>
+                <span className="font-bold text-gray-900 dark:text-white text-right">
+                  {punishingProforma.cliente}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Tipo de servicio:</span>
+                <span className="font-semibold text-gray-800 dark:text-gray-200">
+                  {punishingProforma.tipoServicio || 'Otro'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Periodo de entrega:</span>
+                <span className="font-semibold text-gray-800 dark:text-gray-200">
+                  {punishingProforma.periodoEntregaOF || 'Agosto 2026 (Quincena 1)'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-gray-200/80 dark:border-white/10">
+                <span className="text-gray-500 dark:text-gray-400 font-bold">Monto:</span>
+                <span className="font-mono font-black text-gray-900 dark:text-white">
+                  {punishingProforma.montoFormatted || formatCurrency(punishingProforma.monto)}
+                </span>
+              </div>
+            </div>
+
+            {/* Input opcional para adjuntar screenshot o imagen de respaldo */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">
+                Screenshot o imagen de respaldo (opcional):
+              </label>
+
+              {castigoEvidenciaFile ? (
+                <div className="p-2.5 bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 rounded-xl space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 truncate min-w-0">
+                      <ImageIcon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                      <span className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                        {castigoEvidenciaFile.name}
+                      </span>
+                      <span className="text-[10px] text-gray-400 shrink-0">
+                        ({(castigoEvidenciaFile.size / 1024).toFixed(1)} KB)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCastigoEvidenciaFile(null);
+                        setCastigoEvidenciaPreviewUrl(null);
+                      }}
+                      className="p-1 text-gray-400 hover:text-rose-600 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                      title="Quitar imagen"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {castigoEvidenciaPreviewUrl && (
+                    <div className="rounded-lg overflow-hidden border border-rose-200/70 dark:border-rose-900/50 bg-white dark:bg-slate-900 flex items-center justify-center p-1.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={castigoEvidenciaPreviewUrl}
+                        alt="Vista previa de respaldo"
+                        className="max-h-36 w-auto rounded object-contain"
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center gap-1.5 p-4 bg-gray-50 dark:bg-slate-800/60 border border-dashed border-gray-300 dark:border-white/20 hover:border-rose-400 dark:hover:border-rose-500 rounded-xl cursor-pointer transition-colors group">
+                  <div className="flex items-center gap-2">
+                    <Upload className="w-4 h-4 text-gray-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors" />
+                    <span className="text-xs text-gray-600 dark:text-gray-300 group-hover:text-rose-700 dark:group-hover:text-rose-300 font-semibold">
+                      Adjuntar screenshot o imagen de respaldo
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                    PNG, JPG, JPEG o WEBP
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setCastigoEvidenciaFile(file);
+                        setCastigoEvidenciaPreviewUrl(URL.createObjectURL(file));
+                      }
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
+            {/* Botones de acción */}
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => {
+                  setPunishingProforma(null);
+                  setCastigoEvidenciaFile(null);
+                  setCastigoEvidenciaPreviewUrl(null);
+                }}
+                className="px-4 py-2 border border-gray-300 dark:border-white/15 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCastigarOF}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+              >
+                <Ban className="w-3.5 h-3.5" />
+                <span>Sí, castigar OF</span>
+              </button>
             </div>
           </div>
         </div>
