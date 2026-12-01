@@ -291,7 +291,7 @@ export default function AprobacionesPage() {
       );
     } else {
       showToast(
-        `Proforma ${proformaId} devuelta al analista (${rejectingProforma.ejecutivoNombre || 'Asignado'}) por mala gestión para corrección.`,
+        `Proforma ${proformaId} devuelta al analista (${rejectingProforma.ejecutivoNombre || 'Asignado'}) por inconsistencias en la validación para corrección.`,
         'warning',
         6000,
         'Proforma Devuelta con Observaciones'
@@ -1329,7 +1329,7 @@ export default function AprobacionesPage() {
                   required
                   options={[
                     'Tarifa',
-                    'Mala gestión',
+                    'Inconsistencias en la validación',
                   ]}
                 />
               </div>
