@@ -1233,22 +1233,24 @@ export function JefeDashboard() {
   const periodoFilteredProformas = useMemo(() => {
     switch (filters.periodo) {
       case 'hoy':
-        // Proformas de la jornada actual (2 proformas)
-        return proformas.filter((p) => p.id === 'PF-2026-0208' || p.id === 'PF-2025-0141');
+        // Proformas de la jornada actual (3 proformas)
+        return proformas.filter((p) => p.id === 'PF-2026-0208' || p.id === 'PF-2026-0210' || p.id === 'PF-2025-0141');
       case 'semana':
-        // Proformas de la semana en curso (4 proformas)
+        // Proformas de la semana en curso (5 proformas)
         return proformas.filter(
           (p) =>
             p.id === 'PF-2026-0208' ||
+            p.id === 'PF-2026-0210' ||
             p.id === 'PF-2026-0204' ||
             p.id === 'PF-2025-0141' ||
             p.id === 'PF-2025-0140'
         );
       case 'mes':
-        // Proformas del mes actual / Septiembre 2026 (6 proformas)
+        // Proformas del mes actual / Septiembre 2026 (7 proformas)
         return proformas.filter(
           (p) =>
             p.id === 'PF-2026-0208' ||
+            p.id === 'PF-2026-0210' ||
             p.id === 'PF-2026-0204' ||
             p.id === 'PF-2025-0141' ||
             p.id === 'PF-2025-0140' ||
@@ -1256,10 +1258,11 @@ export function JefeDashboard() {
             p.id === 'PF-2025-0142'
         );
       case 'trimestre':
-        // Proformas del Q3 (7 proformas)
+        // Proformas del Q3 (8 proformas)
         return proformas.filter(
           (p) =>
             p.id === 'PF-2026-0208' ||
+            p.id === 'PF-2026-0210' ||
             p.id === 'PF-2026-0204' ||
             p.id === 'PF-2025-0141' ||
             p.id === 'PF-2025-0140' ||
