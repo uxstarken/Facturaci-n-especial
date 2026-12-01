@@ -1104,7 +1104,11 @@ export function JefeDashboard() {
   };
 
   // Renderizador de fila expandible (acordeón bajo la misma fila)
-  const renderExpandedDetails = (p: Proforma, colSpan: number) => {
+  const renderExpandedDetails = (
+    p: Proforma,
+    colSpan: number,
+    options?: { showObservacionFacturacion?: boolean }
+  ) => {
     const isV2OrMore = (p.historialVersiones?.length || 1) >= 2 || p.versionActual === 'v2' || p.versionActual === 'v3';
     const prevVersion = p.historialVersiones?.[0];
     const isPendingVb = p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación';
@@ -1144,6 +1148,21 @@ export function JefeDashboard() {
                 )}
               </div>
             </div>
+
+            {/* Observación de facturación (desplegada desde la tabla de Pendientes por facturar) */}
+            {options?.showObservacionFacturacion && (
+              <div className="p-3 bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 rounded-xl space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-sky-900 dark:text-sky-300">
+                  <AlertCircle className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                  <span>Observación:</span>
+                </div>
+                <p className="text-xs text-sky-900/90 dark:text-sky-200/90 leading-relaxed pl-5">
+                  {p.observacionFacturacion ||
+                    p.motivoRechazoPrincipal ||
+                    'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.'}
+                </p>
+              </div>
+            )}
 
             {/* Alertas y Observaciones de Elaboración */}
             {p.alertasElaboracion && p.alertasElaboracion.length > 0 ? (
@@ -2249,14 +2268,13 @@ export function JefeDashboard() {
               </div>
 
               <div className="w-full overflow-x-auto">
-                <table className="w-full min-w-[920px] text-left border-collapse text-xs">
+                <table className={cn("w-full text-left border-collapse text-xs", kpiFilter === 'pendientes_facturar' ? 'min-w-[720px]' : 'min-w-[850px]')}>
                   <thead>
                     {kpiFilter === 'pendientes_facturar' ? (
                       <tr className="bg-sky-50/70 dark:bg-sky-950/40 border-b border-sky-100 dark:border-white/5 text-[10px] font-bold text-gray-700 dark:text-gray-300">
                         <th className="py-2.5 px-3">Nombre del cliente</th>
                         <th className="py-2.5 px-3 text-center">Tipo de servicio</th>
                         <th className="py-2.5 px-3 text-right">Monto</th>
-                        <th className="py-2.5 px-3">Observación</th>
                         <th className="py-2.5 px-3 text-center">Periodo de entrega</th>
                         <th className="py-2.5 px-3 text-right">Acciones</th>
                       </tr>
@@ -2275,7 +2293,7 @@ export function JefeDashboard() {
                   <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
                     {kpiFilter === 'pendientes_facturar' && paginatedKpiProformas.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="py-10 px-4 text-center text-gray-500 dark:text-gray-400">
+                        <td colSpan={5} className="py-10 px-4 text-center text-gray-500 dark:text-gray-400">
                           <p className="text-xs font-medium">
                             No hay proformas pendientes por facturar para el tipo de servicio <span className="font-bold text-gray-700 dark:text-gray-200">{tipoServicioFilter}</span>.
                           </p>
@@ -2337,19 +2355,7 @@ export function JefeDashboard() {
                                 {p.montoFormatted || formatCurrency(p.monto)}
                               </td>
 
-                              {/* 4. Observación */}
-                              <td className={cn("py-3 px-3 max-w-md", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
-                                <div className="flex items-start gap-1.5 text-xs text-gray-700 dark:text-gray-300">
-                                  <AlertCircle className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
-                                  <span className="leading-relaxed">
-                                    {p.observacionFacturacion ||
-                                      p.motivoRechazoPrincipal ||
-                                      'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.'}
-                                  </span>
-                                </div>
-                              </td>
-
-                              {/* 5. Periodo de entrega (Semáforo por antigüedad) */}
+                              {/* 4. Periodo de entrega (Semáforo por antigüedad) */}
                               <td className={cn("py-3 px-3 text-center whitespace-nowrap", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
                                 <span
                                   title={semaforo.tooltip}
@@ -2366,7 +2372,7 @@ export function JefeDashboard() {
                                 </span>
                               </td>
 
-                              {/* 6. Acciones */}
+                              {/* 5. Acciones */}
                               <td className={cn("py-3 px-3 text-right", isExpanded && "border-r-2 border-r-sky-300 dark:border-r-sky-700/50 border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
                                 <div className="flex items-center justify-end gap-1">
                                   <button
@@ -2386,7 +2392,7 @@ export function JefeDashboard() {
                                         ? 'bg-sky-100 dark:bg-sky-900/60 border-sky-300 text-sky-700 dark:text-sky-200'
                                         : 'border-gray-200/80 dark:border-white/10 bg-gray-50/80 hover:bg-gray-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-gray-500 hover:text-gray-800 dark:hover:text-white'
                                     )}
-                                    title={isExpanded ? 'Ocultar información detallada' : 'Ver detalle ampliado de la proforma'}
+                                    title={isExpanded ? 'Ocultar observación y detalle' : 'Ver observación y detalle ampliado'}
                                   >
                                     <ChevronDown
                                       className={cn(
@@ -2398,7 +2404,7 @@ export function JefeDashboard() {
                                 </div>
                               </td>
                             </tr>
-                            {isExpanded && renderExpandedDetails(p, 6)}
+                            {isExpanded && renderExpandedDetails(p, 5, { showObservacionFacturacion: true })}
                           </React.Fragment>
                         );
                       }
