@@ -2181,29 +2181,10 @@ export function JefeDashboard() {
                       ({kpiFilteredProformas.length} proformas)
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {kpiFilter === 'pendientes_facturar'
-                      ? 'Listado de proformas con orden de facturación (OF) entregada pendientes de emisión en SAP.'
-                      : 'Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.'}
-                  </p>
-                  {kpiFilter === 'pendientes_facturar' && (
-                    <div className="flex flex-wrap items-center gap-3 mt-2 text-[11px] font-semibold text-gray-600 dark:text-gray-400">
-                      <span className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400 font-bold">
-                        Semáforo antigüedad:
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900/70" />
-                        <span>Verde: 1 mes</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200 dark:ring-amber-900/70" />
-                        <span>Amarillo: 2 meses</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-200 dark:ring-rose-900/70" />
-                        <span>Rojo: 3 meses o más</span>
-                      </span>
-                    </div>
+                  {kpiFilter !== 'pendientes_facturar' && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.
+                    </p>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
