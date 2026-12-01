@@ -440,6 +440,7 @@ export const MOCK_PROFORMAS: Proforma[] = [
     periodoEntregaOF: 'Agosto 2026 (Quincena 1)',
     observacionFacturacion: 'Aprobada por cliente vía correo. OF entregada a Finanzas; en espera de número HES / ingreso a SAP.',
     pendienteFacturacion: true,
+    tipoServicio: 'Logística',
     respaldoCorreo: 'correo_aprobacion_logistica_pacifico.png',
     historialVersiones: [
       {
@@ -484,6 +485,7 @@ export const MOCK_PROFORMAS: Proforma[] = [
     periodoEntregaOF: 'Agosto 2026 (Semana 34)',
     observacionFacturacion: 'OF emitida con respaldo de orden de compra conforme. Pendiente de proceso de facturación en lote SAP.',
     pendienteFacturacion: true,
+    tipoServicio: 'Carga valorada',
     historialVersiones: [
       {
         version: 'v1',
@@ -524,6 +526,7 @@ export const MOCK_PROFORMAS: Proforma[] = [
     periodoEntregaOF: 'Julio 2026 (Quincena 2)',
     observacionFacturacion: 'OF despachada a contabilidad. En espera de validación de orden de compra por parte de tesorería del cliente.',
     pendienteFacturacion: true,
+    tipoServicio: 'Distribución',
     historialVersiones: [
       {
         version: 'v1',
@@ -682,6 +685,7 @@ export const MOCK_PROFORMAS: Proforma[] = [
     tiempoAprobacionDias: 1,
     periodoEntregaOF: 'Agosto 2026 (Semana 35)',
     observacionFacturacion: 'Proforma V2 bajo $5.000.000 pendiente de visto bueno de Jefatura.',
+    tipoServicio: 'DD',
     respaldoCorreo: 'correo_rechazo_comercializadora_andina.png',
     historialVersiones: [
       {

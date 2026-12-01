@@ -44,7 +44,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { MOCK_PROFORMAS, MOCK_EXECUTIVES, MOCK_CLIENTS, MOCK_AUDIT } from '@/lib/mock-data';
-import { DashboardFiltersState, Proforma } from '@/lib/types';
+import { DashboardFiltersState, Proforma, TipoServicioFacturacion } from '@/lib/types';
 import { formatCurrency, cn } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
@@ -55,6 +55,32 @@ import { exportTableToPDF } from '@/lib/export-pdf';
 
 type DashboardTab = 'comercial' | 'ejecutivos' | 'analistas' | 'clientes';
 type JefeKpiFilterType = 'todos' | 'aprobadas' | 'revision' | 'rechazadas' | 'facturadas' | 'pendientes_facturar';
+
+const TIPOS_SERVICIO_FACTURACION: TipoServicioFacturacion[] = [
+  'Distribución',
+  'Carga valorada',
+  'DD',
+  'COD',
+  'Logística',
+  'Otro',
+];
+
+function getTipoServicioBadgeClass(tipo?: string) {
+  switch (tipo) {
+    case 'Distribución':
+      return 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800/60';
+    case 'Carga valorada':
+      return 'bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/60';
+    case 'DD':
+      return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800/60';
+    case 'COD':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/60';
+    case 'Logística':
+      return 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800/60';
+    default:
+      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+  }
+}
 
 interface DashboardFiltersPanelProps {
   tab: 'comercial' | 'ejecutivos' | 'clientes';
@@ -592,6 +618,7 @@ export function JefeDashboard() {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<DashboardTab>('comercial');
   const [kpiFilter, setKpiFilter] = useState<JefeKpiFilterType>('todos');
+  const [tipoServicioFilter, setTipoServicioFilter] = useState<string>('todos');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
 
   // Estado reactivo de proformas para permitir aprobaciones y rechazos en vivo
@@ -832,11 +859,12 @@ export function JefeDashboard() {
     const isPendientesFacturar = filenamePrefix.includes('pendientes_facturar');
     const columns = isPendientesFacturar
       ? [
-          { header: 'Nombre del Cliente', key: 'cliente', width: 2.8 },
-          { header: 'RUT', key: 'rut', width: 1.4 },
-          { header: 'Monto', key: 'montoFormatted', width: 1.6, align: 'right' as const },
-          { header: 'Observación', key: 'observacion', width: 3.5 },
-          { header: 'Período en que se entregó la OF', key: 'periodoOF', width: 2.2, align: 'center' as const },
+          { header: 'Nombre del Cliente', key: 'cliente', width: 2.5 },
+          { header: 'RUT', key: 'rut', width: 1.3 },
+          { header: 'Tipo de servicio', key: 'tipoServicio', width: 1.6, align: 'center' as const },
+          { header: 'Monto', key: 'montoFormatted', width: 1.5, align: 'right' as const },
+          { header: 'Observación', key: 'observacion', width: 3.2 },
+          { header: 'Período en que se entregó la OF', key: 'periodoOF', width: 2.1, align: 'center' as const },
         ]
       : [
           { header: 'ID Proforma', key: 'id', width: 1.3 },
@@ -879,6 +907,7 @@ export function JefeDashboard() {
         estadoSupervision: p.estadoSupervision === 'Pendiente_Autorizacion' ? 'Pendiente V°B°' : p.estadoSupervision || 'Al día',
         estado: p.estado,
         fecha: p.fecha,
+        tipoServicio: p.tipoServicio || 'Otro',
         observacion: p.observacionFacturacion || p.motivoRechazoPrincipal || 'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.',
         periodoOF: p.periodoEntregaOF || 'Agosto 2026 (Quincena 1)',
       })),
@@ -1295,11 +1324,16 @@ export function JefeDashboard() {
         return p.estado === 'Facturado';
       }
       if (kpiFilter === 'pendientes_facturar') {
-        return p.pendienteFacturacion === true || p.estado === 'Aprobada por Cliente';
+        const isPendiente = p.pendienteFacturacion === true || p.estado === 'Aprobada por Cliente';
+        if (!isPendiente) return false;
+        if (tipoServicioFilter !== 'todos') {
+          return (p.tipoServicio || 'Otro') === tipoServicioFilter;
+        }
+        return true;
       }
       return true;
     });
-  }, [kpiFilter, periodoFilteredProformas]);
+  }, [kpiFilter, periodoFilteredProformas, tipoServicioFilter]);
 
   // Proformas filtradas dinámicamente por la barra de filtros y búsqueda
   const dynamicFilteredProformas = useMemo(() => {
@@ -1696,6 +1730,7 @@ export function JefeDashboard() {
       motivoRechazo: 'todos',
     });
     setKpiFilter('todos');
+    setTipoServicioFilter('todos');
     setSearchTerm('');
     setPageClientes(1);
     setPageEjecutivos(1);
@@ -2062,7 +2097,26 @@ export function JefeDashboard() {
                       : 'Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.'}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {kpiFilter === 'pendientes_facturar' && (
+                    <div className="w-52">
+                      <CustomSelect
+                        value={tipoServicioFilter}
+                        onChange={(val) => {
+                          setTipoServicioFilter(val);
+                          setPageKpiProformas(1);
+                        }}
+                        placeholder="Todos los servicios"
+                        options={[
+                          { value: 'todos', label: 'Tipo de servicio: Todos' },
+                          ...TIPOS_SERVICIO_FACTURACION.map((tipo) => ({
+                            value: tipo,
+                            label: tipo,
+                          })),
+                        ]}
+                      />
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -2092,7 +2146,10 @@ export function JefeDashboard() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setKpiFilter('todos')}
+                    onClick={() => {
+                      setKpiFilter('todos');
+                      setTipoServicioFilter('todos');
+                    }}
                     className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 shadow-2xs"
                   >
                     <XCircle className="w-4 h-4 text-purple-600" />
@@ -2102,11 +2159,12 @@ export function JefeDashboard() {
               </div>
 
               <div className="w-full overflow-x-auto">
-                <table className="w-full min-w-[850px] text-left border-collapse text-xs">
+                <table className="w-full min-w-[920px] text-left border-collapse text-xs">
                   <thead>
                     {kpiFilter === 'pendientes_facturar' ? (
                       <tr className="bg-sky-50/70 dark:bg-sky-950/40 border-b border-sky-100 dark:border-white/5 text-[10px] font-bold text-gray-700 dark:text-gray-300">
                         <th className="py-2.5 px-3">Nombre del cliente</th>
+                        <th className="py-2.5 px-3 text-center">Tipo de servicio</th>
                         <th className="py-2.5 px-3 text-right">Monto</th>
                         <th className="py-2.5 px-3">Observación</th>
                         <th className="py-2.5 px-3 text-center">Período en que se entregó la OF</th>
@@ -2125,11 +2183,28 @@ export function JefeDashboard() {
                     )}
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-gray-700 dark:text-gray-300">
+                    {kpiFilter === 'pendientes_facturar' && paginatedKpiProformas.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="py-10 px-4 text-center text-gray-500 dark:text-gray-400">
+                          <p className="text-xs font-medium">
+                            No hay proformas pendientes por facturar para el tipo de servicio <span className="font-bold text-gray-700 dark:text-gray-200">{tipoServicioFilter}</span>.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setTipoServicioFilter('todos')}
+                            className="mt-2 px-3 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300 text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            Ver todos los tipos de servicio
+                          </button>
+                        </td>
+                      </tr>
+                    )}
                     {paginatedKpiProformas.map((p) => {
                       const isExpanded = expandedRowIds.has(p.id);
                       const isPendingVb = p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación';
 
                       if (kpiFilter === 'pendientes_facturar') {
+                        const servicioLabel = p.tipoServicio || 'Otro';
                         return (
                           <React.Fragment key={p.id}>
                             <tr
@@ -2154,12 +2229,24 @@ export function JefeDashboard() {
                                 </div>
                               </td>
 
-                              {/* 2. Monto */}
+                              {/* 2. Tipo de servicio */}
+                              <td className={cn("py-3 px-3 text-center whitespace-nowrap", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border shadow-2xs',
+                                    getTipoServicioBadgeClass(servicioLabel)
+                                  )}
+                                >
+                                  {servicioLabel}
+                                </span>
+                              </td>
+
+                              {/* 3. Monto */}
                               <td className={cn("py-3 px-3 text-right font-mono font-black text-gray-900 dark:text-white text-sm", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
                                 {p.montoFormatted || formatCurrency(p.monto)}
                               </td>
 
-                              {/* 3. Observación */}
+                              {/* 4. Observación */}
                               <td className={cn("py-3 px-3 max-w-md", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
                                 <div className="flex items-start gap-1.5 text-xs text-gray-700 dark:text-gray-300">
                                   <AlertCircle className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
@@ -2171,7 +2258,7 @@ export function JefeDashboard() {
                                 </div>
                               </td>
 
-                              {/* 4. Período en que se entregó la OF */}
+                              {/* 5. Período en que se entregó la OF */}
                               <td className={cn("py-3 px-3 text-center whitespace-nowrap", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 shadow-2xs">
                                   <Calendar className="w-3 h-3 text-sky-600 dark:text-sky-400" />
@@ -2179,7 +2266,7 @@ export function JefeDashboard() {
                                 </span>
                               </td>
 
-                              {/* 5. Acciones */}
+                              {/* 6. Acciones */}
                               <td className={cn("py-3 px-3 text-right", isExpanded && "border-r-2 border-r-sky-300 dark:border-r-sky-700/50 border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
                                 <div className="flex items-center justify-end gap-1">
                                   <button
@@ -2211,7 +2298,7 @@ export function JefeDashboard() {
                                 </div>
                               </td>
                             </tr>
-                            {isExpanded && renderExpandedDetails(p, 5)}
+                            {isExpanded && renderExpandedDetails(p, 6)}
                           </React.Fragment>
                         );
                       }

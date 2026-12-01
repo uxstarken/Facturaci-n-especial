@@ -42,6 +42,14 @@ export type EstadoComercial =
   | 'Derivada_CAM'
   | 'Facturado';
 
+export type TipoServicioFacturacion =
+  | 'Distribución'
+  | 'Carga valorada'
+  | 'DD'
+  | 'COD'
+  | 'Logística'
+  | 'Otro';
+
 export interface ProformaItem {
   id: string;
   codigo: string;
@@ -110,6 +118,7 @@ export interface Proforma {
   periodoEntregaOF?: string;
   observacionFacturacion?: string;
   pendienteFacturacion?: boolean;
+  tipoServicio?: TipoServicioFacturacion;
 
   // Campos Pricing & Tarifas
   servicio?: string;
