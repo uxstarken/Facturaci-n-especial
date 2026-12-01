@@ -116,6 +116,7 @@ export interface Proforma {
 
   // Campos Facturación & OF (Pendientes por Facturar)
   periodoEntregaOF?: string;
+  mesesAntiguedadOF?: number;
   observacionFacturacion?: string;
   pendienteFacturacion?: boolean;
   tipoServicio?: TipoServicioFacturacion;

@@ -82,6 +82,76 @@ function getTipoServicioBadgeClass(tipo?: string) {
   }
 }
 
+const MESES_ES_INDEX: Record<string, number> = {
+  enero: 0,
+  febrero: 1,
+  marzo: 2,
+  abril: 3,
+  mayo: 4,
+  junio: 5,
+  julio: 6,
+  agosto: 7,
+  septiembre: 8,
+  octubre: 9,
+  noviembre: 10,
+  diciembre: 11,
+};
+
+function getSemaforoPeriodoEntrega(p: Proforma) {
+  let meses = p.mesesAntiguedadOF;
+
+  if (meses === undefined && p.periodoEntregaOF) {
+    const match = p.periodoEntregaOF.toLowerCase().match(/(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+(\d{4})/);
+    if (match) {
+      const mesIdx = MESES_ES_INDEX[match[1]];
+      const year = parseInt(match[2], 10);
+      // Referencia del período actual del dashboard: Septiembre 2026
+      const refYear = 2026;
+      const refMonth = 8; // Septiembre (0-indexed)
+      meses = Math.max(1, (refYear - year) * 12 + (refMonth - mesIdx));
+    }
+  }
+
+  const antiguedad = meses ?? 1;
+
+  if (antiguedad >= 3) {
+    return {
+      antiguedad,
+      badgeClass:
+        'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/60',
+      dotClass: 'bg-rose-500 ring-2 ring-rose-200 dark:ring-rose-900/70',
+      tagClass: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200',
+      mesesLabel: antiguedad === 3 ? '3 meses' : `${antiguedad} meses`,
+      tooltip: `Antigüedad crítica (${antiguedad} meses o más)`,
+      pdfEstado: `Rojo (${antiguedad} meses)`,
+    };
+  }
+
+  if (antiguedad === 2) {
+    return {
+      antiguedad,
+      badgeClass:
+        'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/60',
+      dotClass: 'bg-amber-400 ring-2 ring-amber-200 dark:ring-amber-900/70',
+      tagClass: 'bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200',
+      mesesLabel: '2 meses',
+      tooltip: 'Antigüedad intermedia (2 meses)',
+      pdfEstado: 'Amarillo (2 meses)',
+    };
+  }
+
+  return {
+    antiguedad,
+    badgeClass:
+      'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/60',
+    dotClass: 'bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900/70',
+    tagClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
+    mesesLabel: '1 mes',
+    tooltip: 'Antigüedad reciente (1 mes)',
+    pdfEstado: 'Verde (1 mes)',
+  };
+}
+
 interface DashboardFiltersPanelProps {
   tab: 'comercial' | 'ejecutivos' | 'clientes';
   totalFoundText: string;
@@ -864,7 +934,7 @@ export function JefeDashboard() {
           { header: 'Tipo de servicio', key: 'tipoServicio', width: 1.6, align: 'center' as const },
           { header: 'Monto', key: 'montoFormatted', width: 1.5, align: 'right' as const },
           { header: 'Observación', key: 'observacion', width: 3.2 },
-          { header: 'Período en que se entregó la OF', key: 'periodoOF', width: 2.1, align: 'center' as const },
+          { header: 'Periodo de entrega', key: 'periodoOF', width: 2.3, align: 'center' as const },
         ]
       : [
           { header: 'ID Proforma', key: 'id', width: 1.3 },
@@ -909,7 +979,7 @@ export function JefeDashboard() {
         fecha: p.fecha,
         tipoServicio: p.tipoServicio || 'Otro',
         observacion: p.observacionFacturacion || p.motivoRechazoPrincipal || 'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.',
-        periodoOF: p.periodoEntregaOF || 'Agosto 2026 (Quincena 1)',
+        periodoOF: `${p.periodoEntregaOF || 'Agosto 2026 (Quincena 1)'} - ${getSemaforoPeriodoEntrega(p).pdfEstado}`,
       })),
     });
 
@@ -1275,7 +1345,7 @@ export function JefeDashboard() {
             p.id === 'PF-2025-0140'
         );
       case 'mes':
-        // Proformas del mes actual / Septiembre 2026 (7 proformas)
+        // Proformas del mes actual / Septiembre 2026 (8 proformas)
         return proformas.filter(
           (p) =>
             p.id === 'PF-2026-0208' ||
@@ -1284,7 +1354,8 @@ export function JefeDashboard() {
             p.id === 'PF-2025-0141' ||
             p.id === 'PF-2025-0140' ||
             p.id === 'PF-2025-0143' ||
-            p.id === 'PF-2025-0142'
+            p.id === 'PF-2025-0142' ||
+            p.id === 'PF-2025-0139'
         );
       case 'trimestre':
         // Proformas del Q3 (8 proformas)
@@ -2096,6 +2167,25 @@ export function JefeDashboard() {
                       ? 'Listado de proformas con orden de facturación (OF) entregada pendientes de emisión en SAP.'
                       : 'Visualización directa de elementos resultantes según la tarjeta de métrica seleccionada.'}
                   </p>
+                  {kpiFilter === 'pendientes_facturar' && (
+                    <div className="flex flex-wrap items-center gap-3 mt-2 text-[11px] font-semibold text-gray-600 dark:text-gray-400">
+                      <span className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400 font-bold">
+                        Semáforo antigüedad:
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900/70" />
+                        <span>Verde: 1 mes</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200 dark:ring-amber-900/70" />
+                        <span>Amarillo: 2 meses</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-200 dark:ring-rose-900/70" />
+                        <span>Rojo: 3 meses o más</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {kpiFilter === 'pendientes_facturar' && (
@@ -2167,7 +2257,7 @@ export function JefeDashboard() {
                         <th className="py-2.5 px-3 text-center">Tipo de servicio</th>
                         <th className="py-2.5 px-3 text-right">Monto</th>
                         <th className="py-2.5 px-3">Observación</th>
-                        <th className="py-2.5 px-3 text-center">Período en que se entregó la OF</th>
+                        <th className="py-2.5 px-3 text-center">Periodo de entrega</th>
                         <th className="py-2.5 px-3 text-right">Acciones</th>
                       </tr>
                     ) : (
@@ -2205,6 +2295,7 @@ export function JefeDashboard() {
 
                       if (kpiFilter === 'pendientes_facturar') {
                         const servicioLabel = p.tipoServicio || 'Otro';
+                        const semaforo = getSemaforoPeriodoEntrega(p);
                         return (
                           <React.Fragment key={p.id}>
                             <tr
@@ -2258,11 +2349,20 @@ export function JefeDashboard() {
                                 </div>
                               </td>
 
-                              {/* 5. Período en que se entregó la OF */}
+                              {/* 5. Periodo de entrega (Semáforo por antigüedad) */}
                               <td className={cn("py-3 px-3 text-center whitespace-nowrap", isExpanded && "border-t-2 border-t-sky-400 dark:border-t-sky-500")}>
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 shadow-2xs">
-                                  <Calendar className="w-3 h-3 text-sky-600 dark:text-sky-400" />
-                                  {p.periodoEntregaOF || 'Agosto 2026 (Quincena 1)'}
+                                <span
+                                  title={semaforo.tooltip}
+                                  className={cn(
+                                    'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs font-bold border shadow-2xs',
+                                    semaforo.badgeClass
+                                  )}
+                                >
+                                  <span className={cn('w-2.5 h-2.5 rounded-full shrink-0', semaforo.dotClass)} />
+                                  <span>{p.periodoEntregaOF || 'Agosto 2026 (Quincena 1)'}</span>
+                                  <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-extrabold leading-none', semaforo.tagClass)}>
+                                    {semaforo.mesesLabel}
+                                  </span>
                                 </span>
                               </td>
 
