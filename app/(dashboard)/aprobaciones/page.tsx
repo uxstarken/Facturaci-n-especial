@@ -38,6 +38,7 @@ import { MOCK_PROFORMAS, MOCK_AUDIT, MOCK_EXECUTIVES } from '@/lib/mock-data';
 import { Proforma } from '@/lib/types';
 import { formatCurrency, cn } from '@/lib/utils';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { ProformaVersionsExpandedPanel } from '@/components/proformas/ProformaVersionsExpandedPanel';
 
 type FilterTab = 'pendientes' | 'autorizadas' | 'devueltas';
 
@@ -95,10 +96,11 @@ export default function AprobacionesPage() {
     });
   };
 
-  // Simulación de descarga de proforma
-  const handleDescargarProforma = (proforma: Proforma) => {
+  // Simulación de descarga de proforma (con soporte para versión específica, ej. v1 o v2)
+  const handleDescargarProforma = (proforma: Proforma, versionLabel?: string) => {
+    const version = versionLabel || proforma.versionActual || 'v1';
     showToast(
-      `Generando documento de proforma ${proforma.id} (${proforma.versionActual || 'v1'}). Descarga completada.`,
+      `Generando documento de proforma ${proforma.id} (${version.toUpperCase()}). Descarga completada.`,
       'info',
       4000,
       'Descarga de Proforma'
@@ -732,137 +734,23 @@ export default function AprobacionesPage() {
                         )}
                       </tr>
 
-                      {/* Fila expandible con el resto de la información */}
+                      {/* Fila expandible con versiones lado a lado (V1 izquierda -> V2 derecha) */}
                       {isExpanded && (
                         <tr id={`aprobaciones-expanded-row-${proforma.id}`} className="bg-purple-50/90 dark:bg-purple-950/45 transition-colors">
                           <td colSpan={totalColumns} className="py-4 px-4 sm:px-6 border-b-2 border-b-purple-400 dark:border-b-purple-500 border-l-4 border-l-purple-600 border-r-2 border-r-purple-300 dark:border-r-purple-700/50 shadow-inner">
-                            <div className="space-y-3.5 max-w-6xl animate-in fade-in slide-in-from-top-1 duration-150 p-4 bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200/90 dark:border-purple-800/60 shadow-xs">
-                              {/* Alertas y Observaciones de Elaboración */}
-                              {proforma.alertasElaboracion && proforma.alertasElaboracion.length > 0 && (
-                                <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-xl space-y-1">
-                                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-300">
-                                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                    <span>Alertas y Observaciones de Elaboración:</span>
-                                  </div>
-                                  <div className="space-y-0.5 pl-5">
-                                    {proforma.alertasElaboracion.map((alerta, idx) => (
-                                      <p key={idx} className="text-[11px] text-amber-800 dark:text-amber-300/90 leading-relaxed">
-                                        • {alerta}
-                                      </p>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Resumen de Rechazo en Versión 1 */}
-                              {(isV2OrMore || Boolean(proforma.motivoRechazoPrincipal)) && (
-                                <div className="p-3 bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/40 rounded-xl text-xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider flex items-center gap-1.5">
-                                      <Layers className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                                      <span>MOTIVO RECHAZO EN VERSIÓN 1 (CLIENTE):</span>
-                                    </span>
-                                    <span className="text-[10px] font-mono text-gray-500 dark:text-gray-400">
-                                      Monto anterior:{' '}
-                                      <strong className="text-gray-700 dark:text-gray-300">
-                                        {formatCurrency(prevVersion?.monto || (proforma.monto ? proforma.monto * 1.05 : 6800000))}
-                                      </strong>
-                                    </span>
-                                  </div>
-                                  <p className="text-[11px] text-gray-700 dark:text-gray-300 italic pl-5 bg-white/70 dark:bg-slate-900/60 p-2 rounded-lg border border-purple-100/60 dark:border-white/5">
-                                    &quot;{prevVersion?.motivo || proforma.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos'}&quot;
-                                  </p>
-
-                                  {/* Evidencia adjunta de rechazo (si existe archivo adjunto) */}
-                                  {docEvidenciaNombre && (
-                                    <div className="pt-2 border-t border-purple-100/80 dark:border-white/5 space-y-1.5">
-                                      <div className="flex items-center justify-between text-[10px] font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider">
-                                        <span className="flex items-center gap-1.5">
-                                          <Paperclip className="w-3 h-3 text-purple-600 dark:text-purple-400 shrink-0" />
-                                          <span>Evidencia adjunta del rechazo:</span>
-                                        </span>
-                                        <span className="text-purple-700 dark:text-purple-300 font-semibold bg-purple-100 dark:bg-purple-900/50 px-2 py-0.5 rounded-full text-micro">
-                                          1 documento adjunto
-                                        </span>
-                                      </div>
-
-                                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                                        <div className="flex-1 flex items-center gap-2.5 px-3 py-2 bg-white dark:bg-slate-900/90 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs shadow-2xs">
-                                          <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
-                                            <FileText className="w-3.5 h-3.5" />
-                                          </div>
-                                          <div className="truncate min-w-0 flex-1">
-                                            <span className="font-bold text-gray-900 dark:text-gray-100 truncate block">
-                                              {docEvidenciaNombre}
-                                            </span>
-                                            <span className="text-[10px] text-gray-500 dark:text-gray-400 font-mono block">
-                                              Documento de respaldo • Adjunto por cliente
-                                            </span>
-                                          </div>
-                                        </div>
-
-                                        <div className="flex items-center gap-1.5 shrink-0">
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setPreviewEvidencia({
-                                                proformaId: proforma.id,
-                                                cliente: proforma.cliente,
-                                                version: prevVersion?.version?.toUpperCase() || 'V1',
-                                                motivo: prevVersion?.motivo || proforma.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos',
-                                                nombreArchivo: docEvidenciaNombre,
-                                              })
-                                            }
-                                            className="px-3 py-2 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-micro font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 group"
-                                            title="Previsualizar documento de respaldo adjunto"
-                                          >
-                                            <Eye className="w-3.5 h-3.5" />
-                                            <span>Ver evidencia</span>
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              showToast(
-                                                `Descargando documento de respaldo: ${docEvidenciaNombre}`,
-                                                'info',
-                                                3500,
-                                                'Descarga de Evidencia'
-                                              )
-                                            }
-                                            className="p-2 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95"
-                                            title="Descargar documento de respaldo"
-                                          >
-                                            <Download className="w-3.5 h-3.5" />
-                                          </button>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-
-                              {/* Detalles complementarios */}
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-                                <div className="p-2.5 bg-white/70 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-white/5">
-                                  <span className="text-[10px] text-gray-500 block uppercase font-bold">Tipo de acuerdo:</span>
-                                  <span className="text-gray-800 dark:text-gray-200 font-semibold">{proforma.tipoAcuerdo || 'Acuerdo comercial estándar'}</span>
-                                </div>
-                                <div className="p-2.5 bg-white/70 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-white/5">
-                                  <span className="text-[10px] text-gray-500 block uppercase font-bold">Cuenta corriente:</span>
-                                  <span className="text-gray-800 dark:text-gray-200 font-mono font-semibold">{proforma.cuentaCorrienteNombre || proforma.cuentaCorrienteId || 'Cuenta principal'}</span>
-                                </div>
-                                <div className="p-2.5 bg-white/70 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-white/5">
-                                  <span className="text-[10px] text-gray-500 block uppercase font-bold">Estado de supervisión:</span>
-                                  <span className="font-semibold text-purple-700 dark:text-purple-300">
-                                    {proforma.estadoSupervision === 'Autorizada'
-                                      ? `Autorizada por ${lastVersion?.aprobadoPorSupervisor || 'Jefatura'} (${lastVersion?.fechaSupervision || 'Reciente'})`
-                                      : proforma.estadoSupervision === 'Devuelta_Analista'
-                                        ? `Devuelta al analista (${lastVersion?.motivo || 'Observaciones'})`
-                                        : 'Pendiente de autorización / V°B°'}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
+                            <ProformaVersionsExpandedPanel
+                              proforma={proforma}
+                              onDownloadVersion={(p, versionLabel) => handleDescargarProforma(p, versionLabel)}
+                              onPreviewEvidencia={(data) => setPreviewEvidencia(data)}
+                              onDownloadEvidencia={(nombreArchivo) =>
+                                showToast(
+                                  `Descargando documento de respaldo: ${nombreArchivo}`,
+                                  'info',
+                                  3500,
+                                  'Descarga de Evidencia'
+                                )
+                              }
+                            />
                           </td>
                         </tr>
                       )}

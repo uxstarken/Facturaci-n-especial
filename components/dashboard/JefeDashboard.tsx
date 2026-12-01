@@ -53,6 +53,7 @@ import { useToast } from '@/context/toast-context';
 import { Tooltip } from '@/components/ui/tooltip';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { CustomMultiSelect } from '@/components/ui/CustomMultiSelect';
+import { ProformaVersionsExpandedPanel } from '@/components/proformas/ProformaVersionsExpandedPanel';
 import { exportTableToPDF } from '@/lib/export-pdf';
 
 type DashboardTab = 'comercial' | 'ejecutivos' | 'analistas' | 'clientes';
@@ -914,10 +915,11 @@ export function JefeDashboard() {
     setRejectionObservations('');
   };
 
-  // Handler: Descargar Proforma
-  const handleDescargarProforma = (p: Proforma) => {
+  // Handler: Descargar Proforma (permite indicar versión específica, ej. v1 o v2)
+  const handleDescargarProforma = (p: Proforma, versionLabel?: string) => {
+    const version = versionLabel || p.versionActual || 'v1';
     showToast(
-      `Generando documento de proforma ${p.id} (${p.versionActual || 'v1'}). Descarga iniciada.`,
+      `Generando documento de proforma ${p.id} (${version.toUpperCase()}). Descarga iniciada.`,
       'info',
       4000,
       'Descarga de Proforma'
@@ -1164,17 +1166,12 @@ export function JefeDashboard() {
     }
   };
 
-  // Renderizador de fila expandible (acordeón bajo la misma fila)
+  // Renderizador de fila expandible (acordeón bajo la misma fila con versiones lado a lado: V1 izquierda -> V2 derecha)
   const renderExpandedDetails = (
     p: Proforma,
     colSpan: number,
     options?: { showObservacionFacturacion?: boolean }
   ) => {
-    const isV2OrMore = (p.historialVersiones?.length || 1) >= 2 || p.versionActual === 'v2' || p.versionActual === 'v3';
-    const prevVersion = p.historialVersiones?.[0];
-    const isPendingVb = p.estadoSupervision === 'Pendiente_Autorizacion' || p.estado === 'Pendiente de validación';
-    const docEvidenciaNombre = p.respaldoCorreo || (prevVersion?.respaldoCorreoUrl ? prevVersion.respaldoCorreoUrl.split('/').pop() : null);
-
     return (
       <tr
         key={`${p.id}-expanded`}
@@ -1185,236 +1182,20 @@ export function JefeDashboard() {
           colSpan={colSpan}
           className="py-4 px-4 sm:px-6 border-b-2 border-b-purple-400 dark:border-b-purple-500 border-l-4 border-l-purple-600 border-r-2 border-r-purple-300 dark:border-r-purple-700/50 shadow-inner"
         >
-          <div className="space-y-3.5 max-w-6xl animate-in fade-in slide-in-from-top-1 duration-150 p-4 bg-white/95 dark:bg-slate-900/95 rounded-2xl border border-purple-200/90 dark:border-purple-800/60 shadow-xs">
-            {/* Barra Superior del Desplegable (Detalle / Estado) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white/90 dark:bg-slate-900/90 rounded-xl border border-purple-100 dark:border-white/10 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                  Información y detalle de {p.id}:
-                </span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 uppercase">
-                  {p.versionActual || 'v1'}
-                </span>
-                {isPendingVb ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-300 animate-pulse">
-                    ⚡ Requiere V°B°
-                  </span>
-                ) : (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estado.includes('Aprobada') || p.estado === 'Facturado'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                    : 'bg-gray-100 text-gray-700 dark:bg-slate-800 dark:text-gray-300'
-                    }`}>
-                    {p.estado}
-                  </span>
-                )}
-                {p.castigada && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 shadow-2xs">
-                    <Ban className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-                    <span>{p.estadoFacturacion || 'No facturable'}</span>
-                  </span>
-                )}
-              </div>
-              {p.castigada && p.fechaCastigo && (
-                <span className="text-[10px] text-rose-700 dark:text-rose-300 font-semibold">
-                  Castigada el {p.fechaCastigo} · {p.usuarioCastigo || 'Jefatura'}
-                </span>
-              )}
-            </div>
-
-            {/* Observación de facturación (desplegada desde la tabla de Pendientes por facturar) */}
-            {options?.showObservacionFacturacion && (
-              <div className="p-3 bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 rounded-xl space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-sky-900 dark:text-sky-300">
-                  <AlertCircle className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
-                  <span>Observación:</span>
-                </div>
-                <p className="text-xs text-sky-900/90 dark:text-sky-200/90 leading-relaxed pl-5">
-                  {p.observacionFacturacion ||
-                    p.motivoRechazoPrincipal ||
-                    'OF entregada conforme a finanzas; en espera de emisión de factura en SAP.'}
-                </p>
-              </div>
-            )}
-
-            {/* Respaldo de castigo de OF (si fue castigada y se adjuntó imagen de respaldo) */}
-            {p.castigada && p.evidenciaCastigoNombre && (
-              <div className="p-3 bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/50 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
-                    <ImageIcon className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 block">
-                      Respaldo de castigo OF (No facturable)
-                    </span>
-                    <span className="font-bold text-gray-900 dark:text-gray-100 truncate block">
-                      {p.evidenciaCastigoNombre}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPreviewEvidencia({
-                      proformaId: p.id,
-                      cliente: p.cliente,
-                      version: (p.versionActual || 'v1').toUpperCase(),
-                      motivo: 'OF castigada por Jefatura — Estado interno: No facturable',
-                      nombreArchivo: p.evidenciaCastigoNombre || 'respaldo_castigo.png',
-                      url: p.evidenciaCastigoUrl,
-                    })
-                  }
-                  className="px-3 py-1.5 bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white dark:bg-rose-950/60 dark:hover:bg-rose-600 dark:text-rose-300 dark:hover:text-white border border-rose-200 hover:border-rose-600 dark:border-rose-800/60 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-2xs"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Ver respaldo</span>
-                </button>
-              </div>
-            )}
-
-            {/* Alertas y Observaciones de Elaboración */}
-            {p.alertasElaboracion && p.alertasElaboracion.length > 0 ? (
-              <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-xl space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-300">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>Alertas y Observaciones de Elaboración:</span>
-                </div>
-                <div className="space-y-0.5 pl-5">
-                  {p.alertasElaboracion.map((alerta, idx) => (
-                    <p key={idx} className="text-[11px] text-amber-800 dark:text-amber-300/90 leading-relaxed">
-                      • {alerta}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="p-2.5 bg-gray-50/80 dark:bg-slate-800/40 border border-gray-200/60 dark:border-white/5 rounded-xl text-xs flex items-center gap-2 text-gray-500">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Sin alertas operacionales registradas para esta versión.</span>
-              </div>
-            )}
-
-            {/* Motivo de Rechazo en Versión 1 (Cliente) */}
-            {(isV2OrMore || Boolean(p.motivoRechazoPrincipal)) && (
-              <div className="p-3 bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/40 rounded-xl text-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                    <span>MOTIVO RECHAZO EN VERSIÓN 1 (CLIENTE):</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-gray-500 dark:text-gray-400">
-                    Monto anterior:{' '}
-                    <strong className="text-gray-700 dark:text-gray-300">
-                      {formatCurrency(prevVersion?.monto || (p.monto ? p.monto * 1.05 : 6800000))}
-                    </strong>
-                  </span>
-                </div>
-                <p className="text-[11px] text-gray-700 dark:text-gray-300 italic pl-5 bg-white/70 dark:bg-slate-900/60 p-2 rounded-lg border border-purple-100/60 dark:border-white/5">
-                  &quot;{prevVersion?.motivo || p.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos'}&quot;
-                </p>
-
-                {/* Evidencia adjunta de rechazo (si existe archivo adjunto) */}
-                {docEvidenciaNombre && (
-                  <div className="pt-2 border-t border-purple-100/80 dark:border-white/5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider">
-                      <span className="flex items-center gap-1.5">
-                        <Paperclip className="w-3 h-3 text-purple-600 dark:text-purple-400 shrink-0" />
-                        <span>Evidencia adjunta del rechazo:</span>
-                      </span>
-                      <span className="text-purple-700 dark:text-purple-300 font-semibold bg-purple-100 dark:bg-purple-900/50 px-2 py-0.5 rounded-full text-micro">
-                        1 documento adjunto
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                      <div className="flex-1 flex items-center gap-2.5 px-3 py-2 bg-white dark:bg-slate-900/90 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs shadow-2xs">
-                        <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
-                          <FileText className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="truncate min-w-0 flex-1">
-                          <span className="font-bold text-gray-900 dark:text-gray-100 truncate block">
-                            {docEvidenciaNombre}
-                          </span>
-                          <span className="text-[10px] text-gray-500 dark:text-gray-400 font-mono block">
-                            Documento de respaldo • Adjunto por cliente
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPreviewEvidencia({
-                              proformaId: p.id,
-                              cliente: p.cliente,
-                              version: prevVersion?.version?.toUpperCase() || 'V1',
-                              motivo: prevVersion?.motivo || p.motivoRechazoPrincipal || 'Diferencia en medidas / medidas de SKUs volumétricos',
-                              nombreArchivo: docEvidenciaNombre,
-                            })
-                          }
-                          className="px-3 py-2 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl text-micro font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 group"
-                          title="Previsualizar documento de respaldo adjunto"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Ver evidencia</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            showToast(
-                              `Descargando documento de respaldo: ${docEvidenciaNombre}`,
-                              'info',
-                              3500,
-                              'Descarga de Evidencia'
-                            )
-                          }
-                          className="p-2 bg-purple-100 hover:bg-purple-700 text-purple-700 hover:text-white dark:bg-purple-950/60 dark:hover:bg-purple-600 dark:text-purple-300 dark:hover:text-white border border-purple-200 hover:border-purple-700 dark:border-purple-800/60 dark:hover:border-purple-600 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95"
-                          title="Descargar documento de respaldo"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Fila del final con 3 bloques: Tipo de Acuerdo, Cuenta Corriente y Estado de Supervisión */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-              <div className="p-3 bg-white/80 dark:bg-slate-900/60 rounded-xl border border-gray-100 dark:border-white/5 shadow-2xs">
-                <span className="text-[10px] text-gray-500 dark:text-gray-400 block uppercase font-bold tracking-wider">
-                  TIPO DE ACUERDO:
-                </span>
-                <strong className="text-gray-900 dark:text-white text-xs mt-0.5 block">
-                  {p.tipoAcuerdo || 'Tarifa diferenciada por SKU'}
-                </strong>
-              </div>
-
-              <div className="p-3 bg-white/80 dark:bg-slate-900/60 rounded-xl border border-gray-100 dark:border-white/5 shadow-2xs">
-                <span className="text-[10px] text-gray-500 dark:text-gray-400 block uppercase font-bold tracking-wider">
-                  CUENTA CORRIENTE:
-                </span>
-                <span className="text-gray-900 dark:text-white font-mono font-bold text-xs mt-0.5 block">
-                  {p.cuentaCorrienteNombre || p.cuentaCorrienteId || '00-128-49921 (Banco de Chile)'}
-                </span>
-              </div>
-
-              <div className="p-3 bg-white/80 dark:bg-slate-900/60 rounded-xl border border-gray-100 dark:border-white/5 shadow-2xs">
-                <span className="text-[10px] text-gray-500 dark:text-gray-400 block uppercase font-bold tracking-wider">
-                  ESTADO DE SUPERVISIÓN:
-                </span>
-                <span className="font-extrabold text-xs mt-0.5 block text-purple-700 dark:text-purple-300">
-                  {p.estadoSupervision === 'Autorizada'
-                    ? 'Autorizada / V°B° Otorgado'
-                    : p.estadoSupervision === 'Devuelta_Analista'
-                      ? 'Devuelta a Analista'
-                      : 'Pendiente de Autorización / V°B°'}
-                </span>
-              </div>
-            </div>
-          </div>
+          <ProformaVersionsExpandedPanel
+            proforma={p}
+            showObservacionFacturacion={options?.showObservacionFacturacion}
+            onDownloadVersion={(proforma, versionLabel) => handleDescargarProforma(proforma, versionLabel)}
+            onPreviewEvidencia={(data) => setPreviewEvidencia(data)}
+            onDownloadEvidencia={(nombreArchivo) =>
+              showToast(
+                `Descargando documento de respaldo: ${nombreArchivo}`,
+                'info',
+                3500,
+                'Descarga de Evidencia'
+              )
+            }
+          />
         </td>
       </tr>
     );
