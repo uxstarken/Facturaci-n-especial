@@ -938,14 +938,14 @@ export function JefeDashboard() {
       prev.map((p) =>
         p.id === proformaId
           ? {
-              ...p,
-              castigada: true,
-              estadoFacturacion: 'No facturable',
-              fechaCastigo: nowStr,
-              usuarioCastigo: user?.name || 'Carlos Muñoz (Jefatura)',
-              evidenciaCastigoNombre: evidenciaNombre,
-              evidenciaCastigoUrl: evidenciaUrl,
-            }
+            ...p,
+            castigada: true,
+            estadoFacturacion: 'No facturable',
+            fechaCastigo: nowStr,
+            usuarioCastigo: user?.name || 'Carlos Muñoz (Jefatura)',
+            evidenciaCastigoNombre: evidenciaNombre,
+            evidenciaCastigoUrl: evidenciaUrl,
+          }
           : p
       )
     );
